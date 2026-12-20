@@ -5,4 +5,5 @@
 #include <cstdio>
 #define PROGMEM
 #define IRAM_ATTR
-inline void delay(unsigned long) {}
+inline void (*onDelay)(unsigned long) = nullptr;
+inline void delay(unsigned long ms) { if (onDelay) onDelay(ms); }

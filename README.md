@@ -54,11 +54,18 @@ Once a device build has been cleared for testing, use the local checker or a bla
 3. Compare the entire line with `BbZzCcMm%5@#"?`. Expect exactly one copy and no trailing Enter. Back cancels the test.
 4. If a symbol differs, check the active layout and Caps Lock first. For example, the US and UK PC layouts exchange the positions of `@` and `"`. On a Mac, Apple's British layout may differ from a British PC keyboard. Standard US on both sides makes a useful reference.
 
-A USB data cable and a host that accepts a physical keyboard are required. Android also needs USB host support and the correct host role. Test each host separately.
+Test both connection orders with the same USB data cable. First connect with the switch off. Then try connecting after startup on battery. Check for keyboard recognition at the welcome screen and again after reconnecting. Android also needs USB host support and the correct host role.
+
+If only `B`, `Z`, `C`, `M` and `%` fail in a manually entered test field, try the built-in sample. It bypasses the Cardputer editor. If it scores 14/14, enter the dummy sample again in a new field and compare. Text saved incorrectly by an older build stays unchanged.
 
 | Screen message | Meaning |
 | --- | --- |
 | USB reports sent | The USB driver completed the reports. Check the focused document for the actual text. |
+| Checking USB | No text was sent. The device waits for the host and tries one software reconnect if still unconfigured. |
+| USB ready - retry | Focus the destination again and repeat the action. For the sample, reopen USB test. |
+| USB paused | Check whether the host is awake and connected. |
+| USB busy - retry | The host configured the device. Wait for the keyboard to become available. |
+| USB retry failed | The USB stack could not complete a software reconnect. Check the physical connection. |
 | USB host not ready | No ready keyboard endpoint was available. Check the cable, host role and device recognition. |
 | Stopped - check field | A transfer failed or the USB session changed. Clear any partial text before initiating a fresh send. |
 | Unsupported character | The selected layout cannot represent the entire field. No part of it was sent. |

@@ -12,8 +12,11 @@ Use only the sample in Settings → USB test. Never include passwords, vaults, s
 - Active physical keyboard layout on the host
 - Layout selected on the Cardputer
 - Cable or adapter type and USB host role
-- Did the host recognize a keyboard?
+- Did the host recognize a keyboard with the switch off when connected?
+- Did it recognize a keyboard when connected after startup on battery?
+- Was recognition visible at the welcome screen, on field selection or only after pressing OK?
 - Cardputer status message
-- Sample check result, first mismatch position or missing input
+- Built-in sample score and mismatched positions
+- Optional comparison with the same dummy sample entered manually on the Cardputer
 - Behavior after disconnect and reconnect
 - Was this a physical test or a simulation?

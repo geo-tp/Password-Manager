@@ -69,7 +69,7 @@ footer{border-top:1px solid #c7d1cb;padding-top:16px;color:var(--muted);font-siz
 <ol>
 <li><b>Choose USB test</b>On a supported development build, open <strong>Settings → USB test</strong>. Leave the confirmation open.</li>
 <li><b>Focus the input</b>Connect a USB data cable. Select <strong>Start fresh</strong> above. On Android, the phone must act as the USB host.</li>
-<li><b>Send once</b>Press <strong>OK</strong> on the Cardputer. Look for 14 matches and no extra input. Use the demo to see a simulated error.</li>
+<li><b>Send once</b>Press <strong>OK</strong> on the Cardputer. If it says <strong>USB ready - retry</strong>, reopen USB test, select Start fresh and confirm again.</li>
 </ol>
 </main>
 <footer><span>No network requests or saved input. This page compares text and cannot identify the device.</span><span class="mono">K132 · USB HID</span></footer>
@@ -95,6 +95,10 @@ function compare(state, input) {
   return state;
 }
 function fresh() { return {marks: [], hint: '', extra: false}; }
+function matchesEntryPattern(state) {
+  return !state.extra && state.marks.length === expected.length &&
+    state.marks.every((match, i) => match === !'BZCM%'.includes(expected[i]));
+}
 </script>
 <script>
 const byId = id => document.getElementById(id);
@@ -119,6 +123,8 @@ function render() {
   byId('score').textContent = count + ' / ' + expected.length + ' matched';
   if (demo) return show('demo', 'Demo only · US / UK layout mismatch', 'The @ and " positions are swapped in this simulation. Select Start fresh to test real input.');
   if (state.extra) return show('error','Extra input received','Check for an added Enter or a repeated sample. Start fresh before sending again.');
+  if (matchesEntryPattern(state)) return show('error','B, Z, C, M and % differ',
+    'This pattern matches a known Cardputer entry problem. If you typed the sample into a field, compare it with the built-in Settings → USB test on a supported build. A 14/14 result there points to the saved text or keyboard entry.');
   if (state.hint) return show('error','First mismatch at position ' + (1+state.marks.indexOf(false)),state.hint);
   if (count === expected.length) return show('ok','Exact sample match','All 14 characters arrived in order. This result covers only the text in this test.');
   if (count) return show('neutral','Partial sample · ' + count + ' received','If input stops here, check the USB connection and the Cardputer screen. Start fresh before retrying.');

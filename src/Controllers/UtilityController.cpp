@@ -44,9 +44,20 @@ bool UtilityController::handleUsbTyping(const std::string& text) {
         case UsbService::Result::Sent:
             display.subMessage("USB reports sent", 700);
             return true;
-        case UsbService::Result::NotReady:
-            display.subMessage("USB host not ready", 1800);
+        case UsbService::Result::NotReady: {
+            display.subMessage("Checking USB", 0);
+            // Never carry a send across a host change. Even a successful
+            // recovery requires the user to focus the target and send again.
+            using Link = UsbService::Link;
+            switch (usbService.retryConnection()) {
+                case Link::Ready:     display.subMessage("USB ready - retry", 1800); break;
+                case Link::Suspended: display.subMessage("USB paused", 1800); break;
+                case Link::Busy:      display.subMessage("USB busy - retry", 1800); break;
+                case Link::NoHost:    display.subMessage("USB host not ready", 1800); break;
+                case Link::Failed:    display.subMessage("USB retry failed", 1800); break;
+            }
             break;
+        }
         case UsbService::Result::Unsupported:
             display.subMessage("Unsupported character", 1800);
             break;

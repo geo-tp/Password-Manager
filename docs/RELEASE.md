@@ -27,12 +27,18 @@ Use disposable data and a spare microSD. Record board revision, commit, host OS 
 
 | Test on the same candidate | macOS | Windows | Android USB host |
 | --- | --- | --- | --- |
-| Recognized as keyboard on cold boot and reconnect | Pending | Pending | Pending |
+| Recognized at welcome when connected with the switch off | Pending | Pending | Pending |
+| Recognized at welcome when plugged in after startup on battery | Pending | Pending | Pending |
+| Recognized after unplugging and reconnecting while powered | Pending | Pending | Pending |
+| Failed request followed by connection needs a fresh confirmation | Pending | Pending | Pending |
 | No text on connect, cancel or reconnect | Pending | Pending | Pending |
 | USB test matches all 14 positions once with no Enter | Pending | Pending | Pending |
+| Newly entered disposable sample matches all 14 after save and reopen | Pending | Pending | Pending |
 | Switch layouts and check restored setting after restart | Pending | Pending | Pending |
 | Reopen disposable vault and type only the selected field | Pending | Pending | Pending |
 | Interrupt the send and verify there is no automatic replay | Pending | Pending | Pending |
+
+Keep the host, layout and cable the same between connection orders. Record whether recognition was immediate or required recovery. A successful retry does not count as recognition at welcome. Compare the fixed Settings sample against a freshly typed disposable field. Record the mismatch positions separately.
 
 On the K132, create two disposable vaults. Switch between them, close manually, wait for timeout while editing and confirm neither vault inherits entries from the other. Verify no stale text is visible on wake. Test a full card and failed saves with disposable copies. Record results and the recovery steps.
 

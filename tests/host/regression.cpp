@@ -58,7 +58,9 @@ struct Sequence : IInput {
     }
 };
 
-static void checkKeys() {
+static const std::string sample = "BbZzCcMm%5@#\"?";
+
+static std::string checkKeys() {
     auto scan = std::make_unique<Scan>();
     auto& reader = *scan;
     M5Cardputer.Keyboard.begin(std::move(scan));
@@ -98,7 +100,25 @@ static void checkKeys() {
     assert(poll({{13,2}}) == KEY_OK);
     assert(poll({{13,2}}) == KEY_NONE);
     assert(poll({}) == KEY_NONE);
+    // Reproduce the reported sample from physical positions, independently
+    // of the USB test constant. Alternate the order of the modifier.
+    std::string typed;
+    auto enter = [&](int x, int y, bool shifted) {
+        const Point2D_t pos{x,y};
+        if (!shifted) typed += poll({pos});
+        else if (typed.size() % 4) typed += poll({shift,pos});
+        else typed += poll({pos,shift});
+        assert(poll({}) == KEY_NONE);
+    };
+    for (int x : {7,3,5,9}) {
+        enter(x,3,true);
+        enter(x,3,false);
+    }
+    enter(5,0,true); enter(5,0,false); enter(2,0,true);
+    enter(3,0,true); enter(12,2,true); enter(12,3,true);
+    assert(typed == sample);
     std::cout << "PASS  95 printable Cardputer characters, modifier ordering, swaps and releases\n";
+    return typed;
 }
 
 using Result = UsbService::Result;
@@ -186,7 +206,48 @@ static void checkUsb(UsbService& usb) {
     std::cout << "PASS  USB startup, no host, failed down/up, replug, no automatic replay\n";
 }
 
-static void checkUi(UsbService& usb) {
+static void checkAttachOrders() {
+    using Link = UsbService::Link;
+    endpoint = true;
+    for (bool pluggedIn : {true, false}) {
+        USB = {};
+        USB.attachOnStart = pluggedIn;
+        UsbService usb;
+        assert(usb.begin() && usb.isReady() == pluggedIn);
+        if (!pluggedIn) USB.attach();
+        assert(usb.isReady() && reports.empty());
+        assert(usb.sendString("B%") == Result::Sent && reports.size() == 5);
+        reports.clear();
+        USB.detach();
+        assert(usb.sendString("B%") == Result::NotReady);
+        USB.attach();
+        assert(usb.isReady() && reports.empty() && USB.starts == 1);
+        USB.suspended = true;
+        assert(usb.sendString("B%") == Result::NotReady);
+        assert(usb.retryConnection() == Link::Suspended);
+        USB.suspended = false;
+        endpoint = false;
+        assert(usb.retryConnection() == Link::Busy);
+        endpoint = true;
+        USB.detach();
+        onDelay = [](unsigned long ms) { assert(ms == 20); USB.attach(); };
+        assert(usb.retryConnection() == Link::Ready);
+        onDelay = nullptr;
+        assert(!USB.disconnects && !USB.connects && reports.empty());
+        USB.detach();
+        USB.disconnectOK = false;
+        assert(usb.retryConnection() == Link::Failed && !USB.connects);
+        USB.disconnectOK = true;
+        USB.connectOK = false;
+        assert(usb.retryConnection() == Link::Failed && USB.connects == 1);
+        assert(USB.disconnects == 2 && reports.empty());
+    }
+    endpoint = false;
+    USB = {};
+    std::cout << "PASS  USB at startup, late attach, replug, suspended, busy and failed recovery\n";
+}
+
+static void checkUi(UsbService& usb, const std::string& typed) {
     MockView view;
     Sequence input;
     InactivityManager timer(view);
@@ -292,6 +353,21 @@ static void checkUi(UsbService& usb) {
     assert(utility.handleUsbTyping("@"));
     checkReport(1,0x1f,2);
     reports.clear();
+    input.input = typed + KEY_OK;
+    auto value = prompt.select("Test","Dummy","",false,true);
+    auto entriesFromJson = json.fromJsonToEntries(
+        json.mergeEntriesAndCategoriesToJson({Entry("Demo","User",value,"")},{}));
+    assert(entriesFromJson.size()==1 && entriesFromJson[0].getPassword()==sample);
+    assert(utility.handleUsbTyping(entriesFromJson[0].getPassword()));
+    const unsigned codes[] = {5,5,29,29,6,6,16,16,34,34,31,32,52,56};
+    assert(reports.size()==29);
+    checkReport(0,0,0);
+    for (size_t i=0; i<sample.size(); ++i) {
+        checkReport(2*i+1,codes[i],i>=10 || i%2==0 ? 2 : 0);
+        checkReport(2*i+2,0,0);
+    }
+    reports.clear();
+    std::cout << "PASS  14/14 simulated keys through editor, JSON and US HID reports\n";
     // Select USB test. Cancel once and then confirm once.
     input.input = ".\n,,";
     utility.handleGeneralSettings();
@@ -305,6 +381,22 @@ static void checkUi(UsbService& usb) {
     USB.mounted = false;
     assert(!utility.handleUsbTyping("abc") && reports.empty());
     assert(view.message == "USB host not ready");
+    assert(USB.disconnects == 1 && USB.connects == 1);
+    USB.attachOnRetry = true;
+    input.input = ".\n\n,";
+    utility.handleGeneralSettings();
+    assert(view.message == "USB ready - retry" && reports.empty());
+    assert(USB.disconnects == 2 && USB.connects == 2);
+    input.input = ".\n\n,";
+    utility.handleGeneralSettings();
+    assert(reports.size() == 29 && USB.disconnects == 2);
+    reports.clear();
+    USB.detach();
+    assert(!utility.handleUsbTyping("abc") && usb.isReady() && reports.empty());
+    assert(utility.handleUsbTyping("Z") && reports.size() == 3);
+    checkReport(1,0x1d,2);
+    reports.clear();
+    std::cout << "PASS  one reconnect per failed request, no field or sample replay\n";
     nvs.clearNamespace();
     utility.handleLoadNvs();
     input.input = KEY_ESC_CUSTOM;
@@ -316,9 +408,10 @@ static void checkUi(UsbService& usb) {
 void checkStorage();
 
 int main() {
+    checkAttachOrders();
     UsbService usb;
-    checkKeys();
+    const auto typed = checkKeys();
     checkUsb(usb);
-    checkUi(usb);
+    checkUi(usb, typed);
     checkStorage();
 }

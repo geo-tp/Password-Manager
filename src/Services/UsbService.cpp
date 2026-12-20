@@ -1,5 +1,6 @@
 #include "UsbService.h"
 #include <atomic>
+#include <tusb.h>
 
 #if !defined(ARDUINO_USB_MODE) || ARDUINO_USB_MODE || ARDUINO_USB_ON_BOOT
 #error "The Cardputer keyboard needs USB OTG mode and application-managed USB startup"
@@ -33,7 +34,31 @@ bool UsbService::begin() {
 }
 
 bool UsbService::isReady() {
-    return initialized && USB && keyboard.ready();
+    return initialized && tud_ready() && keyboard.ready();
+}
+
+UsbService::Link UsbService::retryConnection() {
+    if (!initialized) return Link::Failed;
+    // Called only after an explicit request failed before the first report.
+    // Give a newly plugged host time to finish setup. A mounted interface
+    // may just be busy. Never reset it or wake a sleeping host.
+    auto probe = [this]() {
+        for (int i = 0; i < 75 && !tud_suspended() && !isReady(); ++i) {
+            delay(20);
+        }
+        if (tud_suspended()) return Link::Suspended;
+        if (isReady()) return Link::Ready;
+        return tud_mounted() ? Link::Busy : Link::NoHost;
+    };
+    const auto link = probe();
+    if (link != Link::NoHost) return link;
+
+    // One software re-attachment only. No polling resets on battery power,
+    // no second USB.begin(), and no field or retry queue in this path.
+    if (!tud_disconnect()) return Link::Failed;
+    delay(100);
+    if (!tud_connect()) return Link::Failed;
+    return probe();
 }
 
 UsbService::Result UsbService::sendString(const std::string& text) {

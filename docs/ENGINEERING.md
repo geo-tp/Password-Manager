@@ -1,5 +1,16 @@
 # Engineering log
 
+## 21 December 2026 · USB connection order and the 9/14 result
+
+**Reported on the original firmware.** On a Mac the keyboard was recognized when plugged in with the switch off, but went unrecognized when plugged in after startup. In the successful order, the local checker showed 9/14. The user could not enter `B`, `Z`, `C`, `M` or `%` on the Cardputer. Those five positions differed. The exact installed binary, physical SKU, enumeration stage and received characters are unverified.
+
+- [Upstream input](https://github.com/geo-tp/Password-Manager/blob/8fe00262fcfe7f83fc2712fdb9726a35e3e419f1/src/Inputs/CardputerInput.cpp) replaces percent with 5. [M5Cardputer 1.1.1](https://github.com/m5stack/M5Cardputer/releases/tag/1.1.1) addresses those four uppercase letters. The previous development branch already preserves percent and pins that library. No existing field is rewritten.
+- In [upstream SelectField](https://github.com/geo-tp/Password-Manager/blob/8fe00262fcfe7f83fc2712fdb9726a35e3e419f1/src/Dispatchers/ActionDispatcher.cpp), keyboard initialization happens on field selection. This can explain missing recognition earlier in startup. It does not establish why a given Mac failed after attachment. This fork starts USB before the welcome screen.
+- [UsbService](../src/Services/UsbService.cpp) checks TinyUSB configuration, suspend state and the HID endpoint. A user request that fails before any report gives the host up to 1.5 seconds to settle. If still unmounted and awake, the app requests one software detach, waits 100 ms, reconnects and checks for up to another 1.5 seconds. These are application timing choices. The app never infers cable presence from a timeout. No periodic reset, wake request, queued text or automatic replay. An interrupted transfer skips this recovery path.
+- Checked the ESP32-S3 TinyUSB device API in Arduino-ESP32 2.0.17 and the linked connect/disconnect functions in the ELF. No changes to pins, storage, partitions or USB descriptors. The connection mechanism remains a candidate until [bench tests](RELEASE.md#3-run-the-bench-tests) confirm both orders on each host.
+
+PlatformIO built the Stamp-S3 candidate using 685,185 application bytes and 36,088 static RAM bytes. The 685,552-byte app image passed offline checksum and hash checks. All eleven native test groups passed under address and undefined-behavior sanitizers. Simulated logical key positions passed through the real M5 keyboard library, prompt, JSON and US keyboard mapping with 14/14 expected press and release pairs. The fake USB endpoint cannot test bus signaling, host recognition or OS keyboard translation. The offline checker test distinguishes the reported positions from other nine-match cases.
+
 ## 21 December 2026 · Vault isolation and release preparation
 
 **Status — software checks passed locally. Physical tests remain open.** This continues [the published keyboard changes](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/commit/e2bbadee39daf9986333ad31e5b111d969d03ad8). The earlier 20 December build notes below document the initial toolchain. They are superseded for this revision by the PlatformIO build here.
