@@ -1,5 +1,32 @@
 # Engineering log
 
+## 21 December 2026 · Vault isolation and release preparation
+
+**Status — software checks passed locally. Physical tests remain open.** This continues [the published keyboard changes](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/commit/e2bbadee39daf9986333ad31e5b111d969d03ad8). The earlier 20 December build notes below document the initial toolchain. They are superseded for this revision by the PlatformIO build here.
+
+### Engineering decisions
+
+- A closed vault could leave the entry list and username suggestion populated. [VaultSession](../src/States/VaultSession.h) now drops the active selection, repositories, username, vault path and password together. Closing or timing out leaves keyboard preferences intact. The lock screen replaces the last display before waiting for a wake gesture. The app makes no claim to zero every RAM copy.
+- Text and confirmation prompts now observe inactivity. A timed-out prompt returns without accepting OK or sending a field. A timeout during vault creation cancels the operation.
+- Previously, opening the active file for writing could truncate it before a partial write was detected. [VaultStorage](../src/Services/VaultStorage.h) stages the encrypted data, checks the write count and reads the entire result in 256-byte chunks. It attempts rollback after a failed swap. A failed save closes the session and discards unsaved edits. Existing recovery siblings block replacement. See [failure messages](RELEASE.md#interrupted-save-behavior).
+- No changes to the encryption scheme, on-disk field names, device pin assignments or partition map. The [K132 SD table](https://docs.m5stack.com/en/core/Cardputer) still matches the selected configuration. The [Arduino-ESP32 filesystem implementation](https://github.com/espressif/arduino-esp32/tree/2.0.17/libraries/FS/src) supplies the file API. Byte comparison after close does not establish durability across power loss.
+- The [offline USB checker](../tools/USB-Check.html) separates an exact sample from a partial send, mismatched layout or extra Enter. Its simulated mismatch uses no device. The checker has no storage or network dependency.
+- A [fork review](FORKS.md) informed the feature choices. USB typing remains explicit, with no final Enter. BLE and bulk import are deferred.
+
+### Build and test record
+
+PlatformIO Core 6.1.18, Python 3.12, Espressif32 6.13.0, Arduino-ESP32 2.0.17 and Xtensa GCC 8.4.0 built the `m5stack-stamps3` environment on Apple silicon. PlatformIO could not resolve M5GFX 0.2.19 by registry version, so the configuration now downloads [the exact official release commit](https://github.com/m5stack/M5GFX/tree/53a7184601f3667b030ba141c58b87ce2acfaa2a). The compiler resolves the bundled USB keyboard driver. Two FastLED warnings concern an unknown warning option and an unused parallel I2S driver.
+
+| Check | Local result |
+| --- | --- |
+| PlatformIO size report | 684,701 of 3,342,336 application bytes and 36,088 of 327,680 static RAM bytes. Peak heap and stack use are unmeasured. |
+| Application file | 685,072 bytes. Espressif esptool 4.11.0 identified ESP32-S3, DIO, 80 MHz and 8 MB. The image checksum and appended hash passed. |
+| Native regression suite | Eight groups passed with AddressSanitizer and UndefinedBehaviorSanitizer, including the five original groups below plus prompt timeouts, vault state isolation and simulated storage faults. |
+| Offline checker | Node test passed. Browser checks with simulated text gave 12/14 for the layout demo, 14/14 for the fixed sample, and an extra-input warning for Enter. Checked desktop width and a 360-pixel-wide viewport. |
+| Physical K132, SD, USB hosts and GitHub-hosted automation | Pending. No real vault or installation was used. |
+
+A browser match does not establish HID delivery from hardware. Use the [release checklist](RELEASE.md) to record each test independently before supporting installations.
+
 ## 20 December 2026 · Keyboard and USB development build
 
 **Status — bench testing pending.** The source targets the original K132 provisionally. No physical unit was identified, accessed, erased or flashed. No real vault or credential was used.
