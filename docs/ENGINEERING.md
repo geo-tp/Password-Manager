@@ -1,5 +1,13 @@
 # Engineering log
 
+## 21 December 2026 · First physical test of the fork
+
+The owner of an original K132 installed the app-only build from `35d0af1` using M5Launcher and microSD. The owner reports the typing corrections worked, specifically uppercase input. A measured post-fix score has not been supplied. With battery startup followed by USB connection to the Mac, **Settings → USB test** ended in `USB host not ready`. This supersedes the earlier pending hardware notes for these observations only.
+
+That message follows a failed readiness check and one software reconnect. The firmware still saw no configured host at the last check. It cannot establish whether the host saw attachment, whether the cable carried setup traffic or how M5Launcher affected startup. The [optional USB probe](USB-PROBE.md) changes when the application starts USB and reports bus state without typing. The default build retains its original startup behavior.
+
+The [GitHub run for 35d0af1](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/actions/runs/50674447623) passed the browser checker and the firmware build. The Linux host test step failed. The cause and a passing replacement run remain open. The optional probe build passed the local image checks (686,288 bytes, SHA-256 `4104447427ca9c7459c1086266d170d4917382547c82d52247bc1be352dc61ae`). Twelve host test groups passed locally, including simulated setup, suspend, failure and no keystrokes from the probe. Probe hardware test pending.
+
 ## 21 December 2026 · USB connection order and the 9/14 result
 
 **Reported on the original firmware.** On a Mac the keyboard was recognized when plugged in with the switch off, but went unrecognized when plugged in after startup. In the successful order, the local checker showed 9/14. The user could not enter `B`, `Z`, `C`, `M` or `%` on the Cardputer. Those five positions differed. The exact installed binary, physical SKU, enumeration stage and received characters are unverified.

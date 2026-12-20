@@ -5,6 +5,7 @@
 struct FakeUSB {
     esp_event_handler_t event = nullptr;
     bool mounted = false, startOK = true, hidStarted = false;
+    bool setupSeen = false;
     bool suspended = false, attachOnRetry = false, attachOnStart = false;
     bool disconnectOK = true, connectOK = true;
     int disconnects = 0, connects = 0;

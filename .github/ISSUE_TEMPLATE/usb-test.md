@@ -7,7 +7,9 @@ title: "[USB] "
 Use only the sample in Settings → USB test. Never include passwords, vaults, serial numbers, personal details, screenshots of accounts or raw logs. Report sensitive problems privately.
 
 - Cardputer model and module marking
-- Firmware commit or release
+- Firmware commit or release and variant (default or USB probe)
+- Launcher and version, if used
+- For the probe, message after the first OK and any later change
 - Host OS and version
 - Active physical keyboard layout on the host
 - Layout selected on the Cardputer

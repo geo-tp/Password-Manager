@@ -1,6 +1,7 @@
 #pragma once
 #include <USB.h>
 
+inline bool tud_connected() { return USB.mounted || USB.setupSeen; }
 inline bool tud_mounted() { return USB.mounted; }
 inline bool tud_suspended() { return USB.suspended; }
 inline bool tud_ready() { return tud_mounted() && !tud_suspended(); }

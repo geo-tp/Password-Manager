@@ -1,4 +1,7 @@
 #include "ActionDispatcher.h"
+#ifdef CARDPUTER_USB_PROBE
+#include <Diagnostics/UsbProbe.h>
+#endif
 
 ActionDispatcher::ActionDispatcher(DependencyProvider& provider)
     : provider(provider), 
@@ -7,8 +10,12 @@ ActionDispatcher::ActionDispatcher(DependencyProvider& provider)
 
 void ActionDispatcher::setup() {
     provider.getUtilityController().handleLoadNvs();
+#ifdef CARDPUTER_USB_PROBE
+    UsbProbe::run(provider.getUsbService(), provider.getInput(), provider.getView());
+#else
     // Enumerate at startup. Attachment alone never schedules a field for typing.
     provider.getUsbService().begin();
+#endif
     provider.getUtilityController().handleWelcome();
 }
 

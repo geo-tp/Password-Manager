@@ -27,7 +27,23 @@ jobs:
         run: pio run -e m5stack-stamps3 -j 2
       - name: Check image headers, digests and partition layout offline
         run: python tools/check-build.py
+      - name: Build and verify the optional USB probe
+        run: |
+          pio run -e k132-usb-probe -j 2
+          python tools/check-build.py --env k132-usb-probe
       - name: Exercise firmware logic with sanitizers and simulated hardware
         env:
           CXX: clang++
-        run: sh tests/host/run.sh
+        shell: bash
+        run: |
+          "$CXX" --version
+          log="$RUNNER_TEMP/cardputer-host-check.log"
+          set -o pipefail
+          sh tests/host/run.sh 2>&1 | tee "$log" || {
+            status=$?
+            detail=$(grep -im1 -E 'error:|undefined reference|assertion.*failed|sanitizer:|no such file|provide M5Cardputer' "$log" || tail -n 1 "$log")
+            detail=${detail//%/%25}
+            detail=${detail//$'\r'/%0D}
+            echo "::error title=Host regression failure::${detail:0:500}"
+            exit "$status"
+          }

@@ -1,10 +1,11 @@
 """Offline check of K132 output files only. Never opens a device or invokes an uploader."""
 from hashlib import sha256
 from pathlib import Path
+import argparse
 import os
 import struct
 
-build = Path(__file__).resolve().parents[1] / ".pio/build/m5stack-stamps3"
+build_root = Path(__file__).resolve().parents[1] / ".pio/build"
 core = Path(os.environ.get("PLATFORMIO_CORE_DIR", "~/.platformio")).expanduser()
 parts = core / "packages/framework-arduinoespressif32/tools/partitions"
 
@@ -43,6 +44,10 @@ def check_table(data):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--env", choices=["m5stack-stamps3", "k132-usb-probe"], default="m5stack-stamps3")
+    args = parser.parse_args()
+    build = build_root / args.env
     for path, limit in [(build / "bootloader.bin", 0x8000), (build / "partitions.bin", 0x1000),
                         (parts / "boot_app0.bin", 0x2000), (build / "firmware.bin", 0x330000)]:
         data = path.read_bytes()
@@ -55,6 +60,9 @@ def main():
                     "OTA initialization image changed since review")
         else:
             check_image(path.name, data)
+            if path.name == "firmware.bin":
+                require((b"Plug in, then OK" in data) == (args.env == "k132-usb-probe"),
+                        "Unexpected USB startup variant")
         print(path.name, len(data), digest)
     print("PASS local files only. Device layout, recovery and upload addresses require separate review.")
 

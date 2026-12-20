@@ -2,9 +2,22 @@
 
 Offline password manager for the **original M5Stack Cardputer (K132, Stamp-S3)**. Choose a field and press OK to type it over USB. Connecting a cable alone never requests a transfer. The app stores encrypted vault files on microSD.
 
-**Development build · dummy data only.** Physical USB testing, SD recovery trials and independent security review are pending. There is no approved installer for this branch. Never type real passwords into the demo or attach a vault to a report.
+**Development preview · dummy data only.** The first K132 hardware test confirmed typing improvements. USB detection after battery startup remains open. SD recovery trials, broader host tests and independent security review are pending. Never type real passwords into the demo or attach a vault to a report.
 
 [Offline demo](tools/USB-Check.html) · [Engineering log](docs/ENGINEERING.md) · [Fork comparison](docs/FORKS.md) · [Release checklist](docs/RELEASE.md)
+
+## First hardware results
+
+The tester ran the application image from [35d0af1](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/commit/35d0af1f223cdebd06cff71138bb350add7db76f) through [M5Launcher](https://github.com/bmorcelli/Launcher) on microSD. These are observations on one original K132.
+
+| Test | Result |
+| --- | --- |
+| Enter uppercase letters and symbols | Tester reports corrected input, including capitals. Exact post-fix sample score pending. |
+| Connect with the power switch off | Reported working connection order |
+| Start on battery, then connect to Mac | **Open.** The USB test ends with `USB host not ready` after one software reconnect. |
+| Windows and Android on this build | Separate confirmation pending |
+
+The optional [USB startup experiment](docs/USB-PROBE.md) helps separate startup timing from later configuration problems. It has no effect on the default build. A normal PlatformIO upload can replace M5Launcher. The application image and a complete flash image have different contents. Read the [build review](docs/K132-REVIEW.md) before planning an installation.
 
 ## Try the demo without a Cardputer
 
@@ -37,6 +50,7 @@ Use Python 3.12 in a virtual environment, Node.js and a C++17 compiler with sani
 ```sh
 python -m pip install platformio==6.1.18
 pio run -e m5stack-stamps3
+python tools/check-build.py
 sh tests/host/run.sh
 node tests/host/usb-check.test.cjs
 ```

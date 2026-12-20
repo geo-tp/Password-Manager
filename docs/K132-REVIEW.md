@@ -1,10 +1,10 @@
 # K132 installation and recovery review
 
-21 December 2026 · Firmware source `35d0af1` on `fix/usb-hot-plug`. Physical verification pending. This record describes a local build, **not an installation recipe**.
+21 December 2026 · Firmware source `35d0af1` on `fix/usb-hot-plug`. Initial application test reported. Recovery unverified. This record describes a local build, **not an installation recipe**.
 
 ## Bench status
 
-The owner confirmed the first-generation K132 and explicitly excluded v1.1. This identification is owner-reported. A USB chip ID alone cannot distinguish these revisions. Physical flash capacity, current boot environment, installed partition map and backup remain unverified.
+The owner confirmed the first-generation K132 and explicitly excluded v1.1. This identification is owner-reported. A USB chip ID alone cannot distinguish these revisions. The tester reports running the app-only image through M5Launcher from microSD. Launcher version, physical flash capacity, installed partition map and backup remain unverified. The standard upload table below does not describe the launcher installation.
 
 ## What the build would replace
 
@@ -27,7 +27,7 @@ After building, run `python tools/check-build.py` with the same PlatformIO core 
 
 The [K132 pin table and schematics](https://docs.m5stack.com/en/core/Cardputer) agree with the project's SD configuration and the classic M5Cardputer 1.1.1 keyboard reader. M5GFX 0.2.19 uses the display pins in that table. M5Unified 0.2.13 maps the original Cardputer RGB to GPIO21, matching the inactivity indicator. The build uses native USB mode 0 without a PSRAM flag. Board detection at runtime remains untested. No assumption about a spare USB power-sensing pin is required.
 
-## Before installation
+## Before any direct USB installation
 
 1. Confirm original K132 and Stamp-S3 from the exterior. Stop if the label differs. Record whether this app currently runs through a launcher, a standalone installation or an unknown method.
 2. With the device off, set the real vault microSD aside and disconnect external accessories. For a confirmed K132, follow the manufacturer's Download Mode section. Check that the ROM USB port appears before attempting any flash operation. Entering download mode by itself does not install firmware.

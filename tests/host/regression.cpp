@@ -3,6 +3,7 @@
 #include <iostream>
 #include <set>
 #include <States/VaultSession.h>
+#include <Diagnostics/UsbProbe.h>
 #include <Inputs/CardputerInput.h>
 #include <Controllers/UtilityController.h>
 #include <Selectors/FieldActionSelector.h>
@@ -204,6 +205,46 @@ static void checkUsb(UsbService& usb) {
     checkReport(2,0,0); checkReport(4,0,0);
     reports.clear();
     std::cout << "PASS  USB startup, no host, failed down/up, replug, no automatic replay\n";
+}
+
+static void checkProbe() {
+    struct ProbeInput : IInput {
+        MockView view;
+        unsigned step = 0;
+        void waitPress() override { assert(false); }
+        char handler() override {
+            assert(reports.empty() && !USB.disconnects && !USB.connects);
+            if (step < 2) {
+                assert(view.message == "Plug in, then OK" && USB.starts == 0);
+                return step++ == 0 ? KEY_NONE : KEY_OK;
+            }
+            assert(USB.starts == 1);
+            if (!USB.startOK) {
+                assert(view.message == "USB start failed");
+                return KEY_OK;
+            }
+            switch (step++) {
+                case 2: assert(view.message == "No USB setup"); USB.setupSeen = true; break;
+                case 3: assert(view.message == "Setup pending"); USB.attach(); break;
+                case 4: assert(view.message == "HID busy"); endpoint = true; break;
+                case 5: assert(view.message == "USB ready"); USB.suspended = true; break;
+                case 6: assert(view.message == "USB paused"); return KEY_OK;
+                default: assert(false);
+            }
+            return KEY_NONE;
+        }
+    };
+    for (bool ok : {false, true}) {
+        USB = {};
+        USB.startOK = ok;
+        UsbService usb;
+        ProbeInput keys;
+        UsbProbe::run(usb, keys, keys.view);
+        assert(USB.starts == 1 && reports.empty());
+    }
+    endpoint = false;
+    USB = {};
+    std::cout << "PASS  manual USB startup, live bus states, start failure and no typing\n";
 }
 
 static void checkAttachOrders() {
@@ -408,6 +449,7 @@ static void checkUi(UsbService& usb, const std::string& typed) {
 void checkStorage();
 
 int main() {
+    checkProbe();
     checkAttachOrders();
     UsbService usb;
     const auto typed = checkKeys();
