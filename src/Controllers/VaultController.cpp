@@ -48,7 +48,7 @@ ActionEnum VaultController::actionVaultSelected() {
     auto iconNames = IconEnumMapper::getIconNames(actionIcons);
 
     auto confirmation = false;
-    while (!confirmation) {
+    while (!confirmation && !globalState.getVaultIsLocked()) {
         auto selectedIndex = horizontalSelector.select("", labels, "", "", iconNames);
         if (selectedIndex != -1) {
             return availableActions[selectedIndex];
@@ -97,7 +97,15 @@ bool VaultController::handleVaultCreation() {
     std::string pass2 = "";
     do {
         pass1 = stringPromptSelector.select("Vault Password", "Enter master password", "", false, true);
+        if (globalState.getVaultIsLocked()) {
+            sdService.close();
+            return false;
+        }
         pass2 = stringPromptSelector.select("Repeat Password", "Repeat master password", "", false, true);
+        if (globalState.getVaultIsLocked()) {
+            sdService.close();
+            return false;
+        }
         if (pass1 != pass2) {display.subMessage("Do not match", 2000);}
     } while (pass1 != pass2);
     
@@ -254,7 +262,11 @@ bool VaultController::loadSdVault() {
                     display.subMessage("Loaded successfully", 2000);
                     return true;
                 } else {
-                    display.subMessage("Invalid Password", 2000);    
+                    if (globalState.getVaultIsLocked()) {
+                        sdService.close();
+                        return false;
+                    }
+                    display.subMessage("Cannot open vault", 2000);
                 }
             } else {
                 display.subMessage("Invalid File", 2000);
@@ -300,6 +312,7 @@ bool VaultController::loadDataFromEncryptedFile(std::string path) {
     if (vaultBinary.size() <= globalState.getSaltSize() + globalState.getChecksumSize()) return false;
     VaultFile vaultFile = VaultFile(path, vaultBinary);
     auto password = stringPromptSelector.select("Open encrypted vault", "Enter master password", "", false, true, false);
+    if (globalState.getVaultIsLocked()) return false;
     display.subMessage("Loading...", 0);
     auto salt = vaultFile.getSalt();
     auto savedChecksum = vaultFile.getChecksum();

@@ -86,9 +86,12 @@ bool EntryController::handleEntryCreation() {
 
     auto randomPassword = cryptoService.generateRandomString(20);
     auto username = stringPromptSelector.select("Username or Email", "Enter username", lastUsername, false, true, false, 3, true);
+    if (globalState.getVaultIsLocked()) return false;
     display.subMessage("Loading...", 300); // avoid rendering too fast after OK input
     auto password = stringPromptSelector.select("Account Password", "Enter password", randomPassword, false, true, false, 3, true);
-    auto notes = stringPromptSelector.select("Notes (Optionnal)", "Enter notes (OK to pass)", "", false, true, false, 0);
+    if (globalState.getVaultIsLocked()) return false;
+    auto notes = stringPromptSelector.select("Notes (Optional)", "Enter notes (OK to pass)", "", false, true, false, 0);
+    if (globalState.getVaultIsLocked()) return false;
     notes = notes.empty() ? "No notes" : notes;
 
     auto entry = Entry(servicerName, username, password, notes);
@@ -100,6 +103,7 @@ bool EntryController::handleEntryCreation() {
 
 bool EntryController::handleEntryUpdate(Entry& entry, Field& field) {
     auto value = stringPromptSelector.select(field.getLabel(), "Modify the value", field.getValue(), false, true);
+    if (globalState.getVaultIsLocked()) return false;
     if (value == field.getValue()) {
         return false;
     }
@@ -127,6 +131,7 @@ bool EntryController::handleEntryDeletion() {
         if (selectedIndex == -1) {break;}
         delay(200); // debounce in case of double input
         auto confirmation = confirmationSelector.select("Erase Password", "Delete " + labels[selectedIndex] + " ?");
+        if (globalState.getVaultIsLocked()) break;
         // The display is newest-first. Delete only the confirmed row, even
         // when multiple records share both the service and username.
         if (confirmation && entryService.deleteEntryAt(entries.size() - 1 - selectedIndex)) {

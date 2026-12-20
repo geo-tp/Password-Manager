@@ -230,6 +230,19 @@ static void checkUi(UsbService& usb) {
     assert(repo.getAllEntries().size()==1 && repo.getAllEntries()[0].getPassword()=="B");
     std::cout << "PASS  text and JSON round trip, search, duplicate rows, empty selection and field actions\n";
 
+    const auto timeout = state.getInactivityLockTimeout();
+    state.setInactivityLockTimeout(0);
+    input.input = KEY_OK;
+    assert(prompt.select("Edit", "Demo", dummy, false, true).empty());
+    assert(state.getVaultIsLocked() && input.input.size() == 1);
+    timer.reset();
+    assert(!confirm.select("Confirm", "Demo"));
+    assert(state.getVaultIsLocked() && input.input.size() == 1 && reports.empty());
+    timer.reset();
+    state.setInactivityLockTimeout(timeout);
+    input.input.clear();
+    std::cout << "PASS  expired text and confirmation prompts reject pending OK before input\n";
+
     CategoryRepository catRepo;
     CategoryService categories(catRepo);
     VaultSession session(entries, categories);

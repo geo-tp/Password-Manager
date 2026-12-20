@@ -136,6 +136,7 @@ bool UtilityController::handleGeneralSettings() {
     };
 
     while (true) {
+        if (globalState.getVaultIsLocked()) return false;
         auto verticalIndex = verticalSelector.select("Settings", settings, true, false, settingLabels, {});
         size_t selectedIndex;
         if (verticalIndex == -1) {
