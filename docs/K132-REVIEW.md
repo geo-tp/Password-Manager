@@ -2,6 +2,10 @@
 
 21 December 2026 · Firmware source `35d0af1` on `fix/usb-hot-plug`. Physical verification pending. This record describes a local build, **not an installation recipe**.
 
+## Bench status
+
+The owner confirmed the first-generation K132 and explicitly excluded v1.1. This identification is owner-reported. A USB chip ID alone cannot distinguish these revisions. Physical flash capacity, current boot environment, installed partition map and backup remain unverified.
+
 ## What the build would replace
 
 PlatformIO Core 6.1.18, Espressif32 6.13.0, Arduino-ESP32 2.0.17, environment `m5stack-stamps3`. The local `pio run -e m5stack-stamps3 -t envdump` output identified four files in the normal esptool upload. The table records inclusive sector ranges for these exact sizes. It says nothing about the layout already on a device.
