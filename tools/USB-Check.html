@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>USB Check · CardPuter Password Manager</title>
+<style>
+:root{color-scheme:light;--ink:#172a30;--line:#d3dcd9;--orange:#ff7436;--teal:#086959;--muted:#42595d;font:16px/1.5 system-ui,sans-serif;color:var(--ink);background:#f3f3ed}
+*{box-sizing:border-box}
+body{max-width:900px;margin:0 auto;padding:30px 24px 40px}
+header,footer,.row,.status,.tools{display:flex;align-items:center;gap:12px}
+header,footer,.row,.tools{justify-content:space-between}
+header{padding-bottom:22px;border-bottom:1px solid #c7d1cb;font-weight:750;letter-spacing:-.03em}
+.brand{display:flex;gap:12px;align-items:center}
+svg{flex:none}
+.mono,small,code,output{font:600 14px/1.4 ui-monospace,"SFMono-Regular",Consolas,monospace}
+small{letter-spacing:.09em;text-transform:uppercase;font-size:12px}
+.status{gap:6px;font-weight:650;color:var(--teal);white-space:nowrap;font-size:13px}
+.status::before{content:'';background:#0f826d;border-radius:50%;width:8px;height:8px}
+h1{font-size:clamp(35px,6vw,54px);line-height:1.1;letter-spacing:-.05em;margin:27px 0 10px}
+p{margin:0;color:var(--muted)}
+.intro{font-size:17px;max-width:720px}
+.panel{color:white;background:#182f35;border-radius:18px;margin:24px 0 0;padding:26px 28px}
+.panel small{color:#c0d6d5}
+output{color:white}
+#keys{display:grid;grid-template-columns:repeat(14,1fr);gap:6px;margin:18px 0 24px}
+.key{display:grid;align-items:center;text-align:center;font:600 clamp(19px,3vw,27px)/1.5 ui-monospace,monospace;padding:6px 0 5px;background:#2e474e;border:1px solid #526c72;border-bottom-width:4px;border-radius:7px}
+.key::after{content:'·';font-size:15px;line-height:1.1;color:#c3d6da}
+.key.pass{color:#c9fff0;border-color:#67c9ac;background:#124f47}
+.key.pass::after{content:'✓';color:#b1ffdf}
+.key.fail{color:#ffe8db;border-color:#ff946b;background:#703123}
+.key.fail::after{content:'×';color:#ffccb5}
+label{font-weight:650;font-size:14px}
+textarea{display:block;border:2px dashed #749198;padding:13px;border-radius:8px;background:#102328;color:white;width:100%;font:inherit;resize:none;height:56px;overflow:hidden;margin:7px 0 17px}
+textarea:focus,button:focus-visible{outline:3px solid var(--orange);outline-offset:3px;border-color:transparent}
+textarea::placeholder{opacity:1;color:#d2dede}
+.tools{gap:8px;flex-wrap:wrap}
+button{font:650 14px/1.2 system-ui,sans-serif;cursor:pointer;border-radius:7px;border:1px solid #759097;padding:12px 15px;color:#fff;background:transparent}
+button:hover{background:#39545b}
+button.primary{background:var(--orange);border:1px solid var(--orange);color:#142328}
+button.primary:hover{background:#ff935f}
+#result{padding:18px 22px;background:white;border:1px solid var(--line);border-left:5px solid #8ba5a4;border-radius:11px;margin:14px 0 22px}
+#result[data-mode=error],#result[data-mode=demo]{border-left-color:#c04c18}
+#result[data-mode=ok]{border-left-color:#148267}
+#result p{margin-top:3px;font-size:15px}
+h2{font-size:18px;letter-spacing:-.02em;margin:0}
+ol{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;list-style:none;padding:0;margin:22px 0;counter-reset:steps}
+li{font-size:15px;color:var(--muted);counter-increment:steps}
+li b{display:block;margin-bottom:5px;color:var(--ink)}
+li b::before{content:counter(steps,decimal-leading-zero);font:700 13px ui-monospace,monospace;color:var(--teal);margin-right:8px}
+footer{border-top:1px solid #c7d1cb;padding-top:16px;color:var(--muted);font-size:13px}
+@media(max-width:680px){body{padding:18px 16px}header{font-size:14px;gap:8px}.brand{gap:7px}header svg{width:36px}.status{font-size:12px}.panel{padding:17px}#keys{grid-template-columns:repeat(7,1fr);margin:14px 0}.key{font-size:21px;padding:2px 0}ol{grid-template-columns:1fr;gap:14px}textarea{font-size:14px}button{padding:11px;font-size:13px}#result{padding:14px 16px}.intro{font-size:15px}.mono,code{font-size:13px}footer{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header><div class="brand"><svg width="47" height="34" viewBox="0 0 47 34" aria-hidden="true"><rect width="47" height="34" fill="#172a30" rx="6"/><rect x="5" y="5" width="25" height="10" rx="2" fill="#a1e6c9"/><path d="M9 8l3 2-3 2m5 0h6" stroke="#172a30" stroke-width="1.6" fill="none"/><rect x="34" y="5" width="8" height="10" fill="#ff7436" rx="2"/><path d="M5 20h37M5 25h37" stroke="#fff" stroke-width="2.6" stroke-dasharray="3.5 2"/><path d="M15 30h17" stroke="#fff" stroke-width="2"/></svg>CardPuter Password Manager</div><span class="status">Local only</span></header>
+<main>
+<h1>USB typing check</h1>
+<p class="intro">Check what reaches this device from the Cardputer keyboard. Use only the fixed test line. <strong>Never enter a password here.</strong></p>
+<section class="panel" aria-label="Test the keyboard">
+<div class="row"><small>Expected characters</small><output id="score">0 / 14 matched</output></div>
+<div id="keys" aria-label="Expected test line"></div>
+<label for="sample">Sample input</label>
+<textarea id="sample" rows="1" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Click here, then press OK on Cardputer" aria-describedby="hint"></textarea>
+<div class="tools"><button class="primary" id="start" type="button">Start fresh</button><button type="button" id="demo">Demo a layout mismatch</button></div>
+</section>
+<section id="result" role="status" aria-live="polite"><h2 id="heading">Waiting for input</h2><p id="hint">Match the host keyboard layout in Settings → Keyboard. The test records only which positions match.</p></section>
+<ol>
+<li><b>Choose USB test</b>On a supported development build, open <strong>Settings → USB test</strong>. Leave the confirmation open.</li>
+<li><b>Focus the input</b>Connect a USB data cable. Select <strong>Start fresh</strong> above. On Android, the phone must act as the USB host.</li>
+<li><b>Send once</b>Press <strong>OK</strong> on the Cardputer. Look for 14 matches and no extra input. Use the demo to see a simulated error.</li>
+</ol>
+</main>
+<footer><span>No network requests or saved input. This page compares text and cannot identify the device.</span><span class="mono">K132 · USB HID</span></footer>
+<noscript>This offline check requires JavaScript.</noscript>
+<script id="logic">
+const expected = 'BbZzCcMm%5@#"?';
+function compare(state, input) {
+  for (const c of input) {
+    const i = state.marks.length;
+    if (i >= expected.length) { state.extra = true; break; }
+    const want = expected[i];
+    const match = c === want;
+    state.marks.push(match);
+    if (match || state.hint) continue;
+    if ((want === '@' && c === '"') || (want === '"' && c === '@'))
+      state.hint = 'Check US and UK keyboard layouts on both devices.';
+    else if (want === '%' && c === '5')
+      state.hint = 'Check Shift, keyboard layout and the firmware revision.';
+    else if (want.toLowerCase() === c.toLowerCase())
+      state.hint = 'Check Caps Lock and Shift on the host.';
+    else state.hint = 'Check the input language and repeat the sample once.';
+  }
+  return state;
+}
+function fresh() { return {marks: [], hint: '', extra: false}; }
+</script>
+<script>
+const byId = id => document.getElementById(id);
+const box = byId('sample');
+let state = fresh(), demo = false;
+const keys = Array.from(expected, c => {
+  const el = document.createElement('span');
+  el.textContent = c;
+  el.setAttribute('aria-hidden','true');
+  byId('keys').append(el);
+  return el;
+});
+byId('keys').setAttribute('aria-label', 'Expected sample ' + expected);
+function show(mode, heading, hint) {
+  byId('result').dataset.mode = mode;
+  byId('heading').textContent = heading;
+  byId('hint').textContent = hint;
+}
+function render() {
+  keys.forEach((key,i) => { key.className = 'key' + (i >= state.marks.length ? '' : state.marks[i] ? ' pass' : ' fail'); });
+  const count = state.marks.filter(Boolean).length;
+  byId('score').textContent = count + ' / ' + expected.length + ' matched';
+  if (demo) return show('demo', 'Demo only · US / UK layout mismatch', 'The @ and " positions are swapped in this simulation. Select Start fresh to test real input.');
+  if (state.extra) return show('error','Extra input received','Check for an added Enter or a repeated sample. Start fresh before sending again.');
+  if (state.hint) return show('error','First mismatch at position ' + (1+state.marks.indexOf(false)),state.hint);
+  if (count === expected.length) return show('ok','Exact sample match','All 14 characters arrived in order. This result covers only the text in this test.');
+  if (count) return show('neutral','Partial sample · ' + count + ' received','If input stops here, check the USB connection and the Cardputer screen. Start fresh before retrying.');
+  show('neutral','Waiting for input','Match the host keyboard layout in Settings → Keyboard. The test records only which positions match.');
+}
+function reset() { state=fresh(); demo=false; box.value=''; render(); }
+byId('start').onclick = () => { reset(); box.focus(); };
+byId('demo').onclick = () => { reset(); demo=true; compare(state,'BbZzCcMm%5"#@?'); render(); };
+box.onfocus = () => { if (demo) reset(); };
+box.oninput = () => {
+  if (demo) { state=fresh(); demo=false; }
+  compare(state,box.value);
+  box.value='';
+  render();
+};
+window.addEventListener('pageshow',reset);
+reset();
+</script>
+</body>
+</html>
