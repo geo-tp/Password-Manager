@@ -9,11 +9,14 @@ Use a clean checkout of the candidate commit, Python 3.12 in a virtual environme
 ```sh
 python -m pip install platformio==6.1.18
 pio run -e m5stack-stamps3
+python tools/check-build.py
 sh tests/host/run.sh
 node tests/host/usb-check.test.cjs
 ```
 
 The [workflow](../.github/workflows/checks.yml) compiles and tests only. It has no release or device-write step. Check the Actions tab in the fork before relying on automated results. Only claim a pass after checking a completed run for the exact commit.
+
+See the [K132 candidate review](K132-REVIEW.md) for the local build results and open device checks.
 
 ## 2. Establish a hardware baseline
 
