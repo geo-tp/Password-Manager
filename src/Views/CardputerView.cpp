@@ -28,12 +28,16 @@ void CardputerView::welcome(uint8_t defaultBrightness) {
     Display->setTextColor(TEXT_COLOR);
     Display->setTextSize(1.2);
     Display->setCursor(126, 68);
-    Display->print("<- Github");
+    Display->print("<- Upstream");
     Display->setCursor(125, 80);
     Display->setTextSize(1);
-    Display->print("1.0 USB dev");
+#ifdef CARDPUTER_USB_PROBE
+    Display->print("USB probe");
+#else
+    Display->print("1.1-beta1");
+#endif
     Display->setCursor(126, 92);
-    Display->print("Made By Geo");
+    Display->print("Base by geo-tp");
     Display->setTextColor(PRIMARY_COLOR);
     Display->setCursor(107, 108);
     Display->setTextSize(1.4);

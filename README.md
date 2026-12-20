@@ -1,51 +1,86 @@
 # CardPuter Password Manager
 
-Offline password manager for the **original M5Stack Cardputer (K132, Stamp-S3)**. Choose a field and press OK to type it over USB. Connecting a cable alone never requests a transfer. The app stores encrypted vault files on microSD.
+An offline password manager for the [original M5Stack Cardputer K132](https://docs.m5stack.com/en/core/Cardputer). Keep encrypted vault files on microSD, choose one field and press **OK** to type it over USB.
 
-**Development preview · dummy data only.** The first K132 hardware test confirmed typing improvements. USB detection after battery startup remains open. SD recovery trials, broader host tests and independent security review are pending. Never type real passwords into the demo or attach a vault to a report.
+**1.1-beta1 focuses on keyboard input.** If you had trouble entering uppercase `B`, `Z`, `C`, `M` or the `%` symbol, this is the build to try.
 
-[Offline demo](tools/USB-Check.html) · [Engineering log](docs/ENGINEERING.md) · [Fork comparison](docs/FORKS.md) · [Release checklist](docs/RELEASE.md)
+[Releases](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/releases) · [Beta notes](docs/1.1-beta1.md) · [Offline typing check](tools/USB-Check.html) · [Build instructions](#build-from-source)
 
-## First hardware results
+> [!WARNING]
+> Use dummy data for this beta. USB detection can fail when you start on battery and connect the cable later. The working connection order on our test unit was to connect USB with the side switch **OFF**. Independent security review and physical SD recovery tests are still pending.
 
-The tester ran the application image from [35d0af1](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/commit/35d0af1f223cdebd06cff71138bb350add7db76f) through [M5Launcher](https://github.com/bmorcelli/Launcher) on microSD. These are observations on one original K132.
+## Thank you
 
-| Test | Result |
+This fork exists because [geo-tp](https://github.com/geo-tp) built and shared the [original Password Manager](https://github.com/geo-tp/Password-Manager). Thank you for the vault design, microSD storage, on-device interface and USB typing support. The [original project write-up](https://www.hackster.io/geo-tp/password-manager-for-m5stack-cardputer-58799c) is a good place to see how those pieces fit together.
+
+Three reports gave us specific characters to test. Thanks to [allyourbass](https://github.com/geo-tp/Password-Manager/issues/7) for the uppercase letters, [GG-93](https://github.com/geo-tp/Password-Manager/issues/2) for percent and [p0lymatic](https://github.com/geo-tp/Password-Manager/issues/6) for the swapped `@` and `"`. Thanks also to [mikeelucky](https://github.com/geo-tp/Password-Manager/issues/5) for raising cross-platform compatibility.
+
+[M5Stack's M5Cardputer contributors](https://github.com/m5stack/M5Cardputer/releases/tag/1.1.1) fixed the four uppercase keys in the device library. This fork uses that release, tracks key changes in the application and tests the resulting input through USB keyboard reports.
+
+<details>
+<summary>Community projects and libraries we learned from</summary>
+
+- [nongxl](https://github.com/nongxl/Password-Manager) explored keyboard utilities and multilingual input. [hrootzel](https://github.com/hrootzel/Password-Manager) explored staged saves and desktop tools.
+- [pimentelleo](https://github.com/pimentelleo/Password-Manager) and [godevpy](https://github.com/godevpy/Password-Manager) shared keyboard and layout work. [keith-com-de](https://github.com/geo-tp/Password-Manager/pull/9) explored optional Enter and [andrzejsantocki](https://github.com/geo-tp/Password-Manager/pull/10) improved entry controls. We reviewed these projects as references. The [fork comparison](docs/FORKS.md) records what we examined.
+- Thanks to [bmorcelli and the M5Launcher contributors](https://github.com/bmorcelli/Launcher) for the microSD workflow we used to test on hardware.
+- The project builds on [Arduino-ESP32](https://github.com/espressif/arduino-esp32), [TinyUSB](https://github.com/hathach/tinyusb), [M5Unified](https://github.com/m5stack/M5Unified), [M5GFX](https://github.com/m5stack/M5GFX), [FastLED](https://github.com/FastLED/FastLED), [ArduinoJson](https://github.com/bblanchon/ArduinoJson) and [PlatformIO](https://platformio.org/).
+
+</details>
+
+## What changed in this fork
+
+| Area | What you can expect |
 | --- | --- |
-| Enter uppercase letters and symbols | Tester reports corrected input, including capitals. Exact post-fix sample score pending. |
-| Connect with the power switch off | Reported working connection order |
-| Start on battery, then connect to Mac | **Open.** The USB test ends with `USB host not ready` after one software reconnect. |
-| Windows and Android on this build | Separate confirmation pending |
+| Uppercase and symbols | Shift combinations work for the four affected letters. Entering `%` preserves it instead of saving `5`. Text containing percent signs displays literally. |
+| USB typing | Layout changes take effect immediately and persist across restarts. A built-in test types a fixed sample without opening a vault. |
+| Interrupted sends | The app stops on a transfer failure or USB session change. It never queues a field for automatic replay or appends Enter. |
+| Navigation | Filtering keeps the selected row even when names repeat. You can back out of an empty result list. |
+| Auto-lock | Idle prompts cancel. Closing or locking a vault clears the active selection and cached entry state. |
+| microSD saves | The app writes a temporary file and checks its contents before replacing the previous file. See [recovery behavior](docs/RELEASE.md#interrupted-save-behavior). |
 
-The optional [USB startup experiment](docs/USB-PROBE.md) helps separate startup timing from later configuration problems. It has no effect on the default build. A normal PlatformIO upload can replace M5Launcher. The application image and a complete flash image have different contents. Read the [build review](docs/K132-REVIEW.md) before planning an installation.
+A previous version may already have saved a different character. **Check old entries yourself.** The app cannot tell whether a stored `5` was intentional. It leaves existing values unchanged.
 
-## Try the demo without a Cardputer
+## Try the beta on an original K132
 
-Download [USB-Check.html](tools/USB-Check.html) using the file page’s download button. Open the saved HTML file locally in a browser. It works offline and needs no installation.
+In [Releases](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/releases), look for **1.1-beta1** and the single application file `CardPuter-Password-Manager-1.1-beta1-K132-app-only.bin`. The source archives are for development.
 
-1. Select **Demo a layout mismatch**. Two keys should be marked wrong and the score should be 12 out of 14. This is a simulation of swapped `@` and `"` positions.
-2. Select **Start fresh**. Type or paste only the fixed sample `BbZzCcMm%5@#"?` into the sample box. The score should be 14 out of 14.
-3. Press Enter to trigger the extra-input warning. A host that submits a form after typing could produce a different outcome from a plain text editor.
+Our test setup used an original K132 with Stamp-S3 and M5Launcher on microSD. Keep your previous working image and a private backup. Use a spare test card. Confirm your launcher supports application images and has space before installing. The file omits the bootloader and partition table. **Do not write it at address zero or replace your launcher with a direct PlatformIO upload.** See the [K132 build review](docs/K132-REVIEW.md).
 
-The checker compares characters in this field only, discards the input text after each event and makes no network requests. It cannot tell a physical Cardputer from a keyboard or pasted text.
+### Check typing without a vault
 
-## What this fork adds
+1. Open [USB-Check.html](tools/USB-Check.html) from a local download in a browser. A blank text document also works. Keep login forms and terminals out of focus.
+2. Choose **Settings → Keyboard** and match the host's active keyboard layout. Start with US on both devices if available. Turn off Caps Lock on the host for this test.
+3. Open **Settings → USB test**. Focus the sample box on the host and press **OK** once on the Cardputer.
+4. Look for exactly `BbZzCcMm%5@#"?` with no extra Enter. If the result differs, note the positions. Never share a password, vault, serial number or account screenshot.
 
-[geo-tp’s original application](https://github.com/geo-tp/Password-Manager/tree/8fe00262fcfe7f83fc2712fdb9726a35e3e419f1) provided vault storage, the on-device interface, password generation and USB keyboard support. This project focuses on making those features easier to test and recover.
+The offline checker makes no network requests. **Demo a layout mismatch** simulates swapped `@` and `"` positions. Its score of 12/14 only tests the checker.
 
-| Problem | Change | Evidence |
-| --- | --- | --- |
-| Shift combinations and `%` produced incorrect text | Use the corrected M5Stack key translator, track key positions and render literal text | [95-character regression and modifier checks](tests/host/regression.cpp) |
-| Desktop or phone receives unexpected text | Apply layout changes immediately, check USB readiness and stop interrupted sends without replay | [Offline checker](tools/USB-Check.html) and [sample tests](tests/host/usb-check.test.cjs) |
-| Duplicate labels and empty search results | Keep the original row index and guard empty selections | [Selector](src/Selectors/VerticalSelector.cpp) |
-| Stale values across vaults | Clear active records, selections and cached username on close and lock. Cancel idle prompts | [Vault session](src/States/VaultSession.h) |
-| Failed SD save | Stage the file, compare every byte after close, then rename with a rollback attempt | [Fault simulations](tests/host/storage.cpp) |
+### What we have tested
 
-No new vault format is introduced. Clearing program state does not guarantee physical erasure of RAM. SD recovery files may contain earlier encrypted data. Read the [recovery notes](docs/RELEASE.md#interrupted-save-behavior) before testing.
+The original firmware scored 9/14 on one physical K132. The tester confirmed corrected uppercase entry on [the fork's earlier build](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/commit/35d0af1f223cdebd06cff71138bb350add7db76f). The full sample passed in simulation. A physical 14/14 score on this beta and separate Windows and Android results remain open.
 
-## Build and test
+When the Mac fails to recognize a battery-powered Cardputer, changing keyboard layouts will not restore the connection. The separate [USB probe](docs/USB-PROBE.md) showed `No USB setup`. We are tracking this separately from text entry. The beta uses normal USB startup.
 
-Use Python 3.12 in a virtual environment, Node.js and a C++17 compiler with sanitizers. From the repository root, build and run the computer-only checks. These commands never upload a firmware image.
+<details>
+<summary>USB messages and next steps</summary>
+
+| Screen message | What to do |
+| --- | --- |
+| USB reports sent | Check the destination for the actual text. |
+| Checking USB | Wait for one connection attempt. No text is queued. |
+| USB ready - retry | Focus the destination again and repeat the action. |
+| USB paused or USB busy - retry | Check that the host is awake and wait for the keyboard to become available. |
+| USB host not ready | Check the data cable, host role and connection order. |
+| USB start failed or USB retry failed | Record the message and the order in which you connected the device. |
+| Stopped - check field | Clear any partial output before initiating a fresh send. |
+| Unsupported character | The selected layout cannot represent the field. No part of it was sent. |
+| Empty field | There was no text to type. |
+
+</details>
+
+## Build from source
+
+Use Python 3.12 in a virtual environment, Node.js and a C++17 compiler with AddressSanitizer and UndefinedBehaviorSanitizer. Run these commands from the repository root.
 
 ```sh
 python -m pip install platformio==6.1.18
@@ -55,47 +90,10 @@ sh tests/host/run.sh
 node tests/host/usb-check.test.cjs
 ```
 
-The host script uses a C++17 compiler with AddressSanitizer and UndefinedBehaviorSanitizer. By default it reads the installed M5Cardputer and ArduinoJson sources from PlatformIO. To use separately downloaded releases, point `M5CARDPUTER_SRC` and `ARDUINOJSON_SRC` at their respective `src` directories. It never opens USB, microSD or a real vault. The separate upstream `test` directory includes device tests and is outside this host run.
+The regular application is `.pio/build/m5stack-stamps3/firmware.bin`. These commands leave connected devices untouched. The [engineering log](docs/ENGINEERING.md) separates bench observations from host simulations. For dummy vault tests, see the [test guide](docs/TESTING.md).
 
-See the [engineering log](docs/ENGINEERING.md) for the precise build, evidence and checks still required before any hardware trial.
+## Contributing and license
 
-## Check USB without a vault
+Use the [USB report template](.github/ISSUE_TEMPLATE/usb-test.md) for reproducible results with dummy text. See the [release checklist](docs/RELEASE.md) for outstanding tests.
 
-Once a device build has been cleared for testing, use the local checker or a blank text document on a trusted host. Keep login fields, terminals and chat windows out of focus.
-
-1. On the Cardputer, open **Settings → Keyboard**. Select the layout of the host's active physical keyboard. The Cardputer key legends and the host layout are independent.
-2. Choose **Settings → USB test**. The screen previews a fixed sample. Focus the sample box or blank document on the host, then press **OK** on the Cardputer once.
-3. Compare the entire line with `BbZzCcMm%5@#"?`. Expect exactly one copy and no trailing Enter. Back cancels the test.
-4. If a symbol differs, check the active layout and Caps Lock first. For example, the US and UK PC layouts exchange the positions of `@` and `"`. On a Mac, Apple's British layout may differ from a British PC keyboard. Standard US on both sides makes a useful reference.
-
-Test both connection orders with the same USB data cable. First connect with the switch off. Then try connecting after startup on battery. Check for keyboard recognition at the welcome screen and again after reconnecting. Android also needs USB host support and the correct host role.
-
-If only `B`, `Z`, `C`, `M` and `%` fail in a manually entered test field, try the built-in sample. It bypasses the Cardputer editor. If it scores 14/14, enter the dummy sample again in a new field and compare. Text saved incorrectly by an older build stays unchanged.
-
-| Screen message | Meaning |
-| --- | --- |
-| USB reports sent | The USB driver completed the reports. Check the focused document for the actual text. |
-| Checking USB | No text was sent. The device waits for the host and tries one software reconnect if still unconfigured. |
-| USB ready - retry | Focus the destination again and repeat the action. For the sample, reopen USB test. |
-| USB paused | Check whether the host is awake and connected. |
-| USB busy - retry | The host configured the device. Wait for the keyboard to become available. |
-| USB retry failed | The USB stack could not complete a software reconnect. Check the physical connection. |
-| USB host not ready | No ready keyboard endpoint was available. Check the cable, host role and device recognition. |
-| Stopped - check field | A transfer failed or the USB session changed. Clear any partial text before initiating a fresh send. |
-| Unsupported character | The selected layout cannot represent the entire field. No part of it was sent. |
-| USB start failed | The USB stack failed to start. |
-| Empty field | No text was available to type. |
-
-## Using a disposable vault
-
-Create a vault with dummy data, add an entry and reopen it from microSD. In **My Passwords**, select the entry, select **User**, **Pass** or **Note**, then check the displayed field and layout. With the intended document focused, press **OK** on the detail screen to send that field. The app emits keyboard events, keeps the clipboard untouched and sends no final Enter. Press **m** to edit.
-
-The input changes do not repair previously saved text. A literal `5` saved by an older version cannot be distinguished from a substituted `%`. The app never guesses or rewrites those values. Output is limited to printable ASCII that has a mapping in the chosen table. Keyboard layouts, modifier states, dead keys and host input methods still affect the result.
-
-## Contributing
-
-Use the [USB report template](.github/ISSUE_TEMPLATE/usb-test.md) with synthetic results only. Keep personal details and account information out of issues. Document the host layout and distinguish browser simulations from physical test runs. See [how this project compares with other forks](docs/FORKS.md) for the roadmap.
-
-## Credits
-
-Original application by [geo-tp](https://github.com/geo-tp/Password-Manager). See [LICENSE](LICENSE) and the notices in the bundled USB sources for their respective terms.
+Original application © 2025. Distributed under the [MIT License](LICENSE). The bundled USB sources retain their own notices.

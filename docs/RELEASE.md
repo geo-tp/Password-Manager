@@ -1,6 +1,6 @@
 # From a source checkout to a public release
 
-This project is in development. A commit, a compiled app and a tested installation each answer different questions. Keep the release page empty until a maintainer can document the following checks.
+The [1.1-beta1 preview](1.1-beta1.md) is a single application image for testing with disposable data. For a preview, publish the exact checked file and identify incomplete checks and known issues. Complete the following checklist before recommending a stable release.
 
 ## 1. Reproduce the build
 
@@ -22,7 +22,7 @@ See the [K132 candidate review](K132-REVIEW.md) for the local build results and 
 
 Confirm the exterior SKU, module marking and original board against [M5Stack K132](https://docs.m5stack.com/en/core/Cardputer). Check the schematic and device library at the pinned revision. Record the boot environment, physical flash size and installed partition map. Preserve a private backup and a known-good recovery route. Review GPIO, power, USB and peripheral initialization. Do not extend support to v1.1 or Adv on the basis of a shared MCU.
 
-Check which files are app images and which include a bootloader, partition map or OTA data. Verify exact destinations, offsets, erase behavior, rollback and recovery on a spare test setup before offering any installation method. A PlatformIO application binary alone cannot establish these facts.
+Check which files are app images and which include a bootloader, partition map or OTA data. Verify exact destinations, offsets, erase behavior, rollback and recovery on a spare test setup before offering a direct USB installer. A PlatformIO application binary alone cannot establish these facts.
 
 ## 3. Run the bench tests
 
@@ -53,7 +53,7 @@ A save stages encrypted data in a sibling ending in `.vault.next`, closes it and
 - **Check .next / .prev** means a recovery file exists or a cleanup step failed. Further saves stop while those siblings exist.
 - **Changes not saved** means the session has closed. Unsaved edits are discarded.
 
-If a save fails, stop editing. Preserve every version privately before attempting recovery. Never remove the only copy or attach any version to an issue. Verify recovery using disposable copies before authorizing a release.
+If a save fails, stop editing. Preserve every version privately before attempting recovery. Never remove the only copy or attach any version to an issue. Verify recovery using disposable copies before authorizing a stable release.
 
 ## 4. Publish evidence alongside any release
 

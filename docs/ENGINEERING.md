@@ -1,5 +1,11 @@
 # Engineering log
 
+## 21 December 2026 · 1.1-beta1 preparation
+
+The owner tested the optional probe on the K132 and reported `No USB setup` after connecting to a Mac. This does not establish the electrical cause. The standard build remains the [only beta download](1.1-beta1.md). Its welcome screen identifies the beta and credits the original creator. No change to the input, USB transfer or vault code since the previous default build.
+
+The [Linux check on 9a1cca0](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/actions/runs/50678453566) reported seven errors stemming from a missing declaration of `uint32_t`. The time conversion header now includes `<cstdint>` directly and uses `std::uint32_t` in declarations and definitions. An isolated header compilation, both PlatformIO builds, image checks, twelve sanitizer test groups and the offline checker passed locally. Verify the hosted check on the release commit separately.
+
 ## 21 December 2026 · First physical test of the fork
 
 The owner of an original K132 installed the app-only build from `35d0af1` using M5Launcher and microSD. The owner reports the typing corrections worked, specifically uppercase input. A measured post-fix score has not been supplied. With battery startup followed by USB connection to the Mac, **Settings → USB test** ended in `USB host not ready`. This supersedes the earlier pending hardware notes for these observations only.

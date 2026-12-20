@@ -2,6 +2,8 @@
 
 **Question.** Does the Mac recognize the keyboard if the app waits until the cable is connected to start USB? The normal build starts it before the welcome screen. The optional build adds a prompt before the same keyboard driver starts. It does not reconfigure pins, reset the host, open a vault or type during the probe.
 
+**First result on the original K132.** After starting on battery and connecting to the Mac, the tester saw `No USB setup` on the probe screen. Delaying startup did not resolve recognition on this attempt. The screen alone cannot identify the cause. This experiment stays separate from 1.1-beta1.
+
 ## Compare both connection orders
 
 Keep the computer, cable, adapter and port unchanged. Use only a build already approved for your installation method. Leave real vaults off the test card.
