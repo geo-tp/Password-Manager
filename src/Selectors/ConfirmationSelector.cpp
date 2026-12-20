@@ -12,7 +12,7 @@ bool ConfirmationSelector::select(const std::string& title, const std::string& d
         if (key == KEY_OK) {
             return true;
         }
-        if (key == KEY_ESC_CUSTOM || key == KEY_ARROW_LEFT) {
+        if (key == KEY_ESC_CUSTOM || key == KEY_BACKTICK || key == KEY_ARROW_LEFT) {
             return false;
         }
         delay(5);

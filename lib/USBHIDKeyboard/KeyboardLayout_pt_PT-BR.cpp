@@ -46,7 +46,7 @@ extern const uint8_t KeyboardLayout_pt_BR[128] PROGMEM =
 	0x20|SHIFT,    // #
 	0x21|SHIFT,    // $
 	0x22|SHIFT,    // %
-	0x23|SHIFT,    // &
+    0x24|SHIFT,    // &
 	0x35,          // '
 	0x26|SHIFT,    // (
 	0x27|SHIFT,    // )
@@ -55,7 +55,7 @@ extern const uint8_t KeyboardLayout_pt_BR[128] PROGMEM =
 	0x36,          // ,
 	0x2D,          // -
 	0x37,          // .
-	0x54,	       // /
+    ABNT2_REPLACEMENT,    // /
 
 	0x27,          // 0
 	0x1e,          // 1
@@ -72,7 +72,7 @@ extern const uint8_t KeyboardLayout_pt_BR[128] PROGMEM =
 	0x36|SHIFT,     // <
 	0x2e,          // =
 	0x37|SHIFT,    // >
-	0x54|SHIFT,    // ? ???
+    ABNT2_REPLACEMENT|SHIFT,    // ?
 	0x1f|SHIFT,    // @
 
 	0x04|SHIFT,    // A
@@ -103,11 +103,11 @@ extern const uint8_t KeyboardLayout_pt_BR[128] PROGMEM =
 	0x1d|SHIFT,    // Z
 
 	0x30,          // [
-	0x64,          // bslash
+    ISO_REPLACEMENT,    // bslash
 	0x31,  	       // ]
-	0x34|SHIFT,    // ^  not supported (requires dead key + space)
+	0x34|SHIFT,    // ^  dead key, followed by Space in UsbService
 	0x2d|SHIFT,    // _
-	0x2f|SHIFT,    // `  not supported (requires dead key + space)
+	0x2f|SHIFT,    // `  dead key, followed by Space in UsbService
 
 	0x04,          // a
 	0x05,          // b
@@ -137,8 +137,8 @@ extern const uint8_t KeyboardLayout_pt_BR[128] PROGMEM =
 	0x1d,          // z
 
 	0x30|SHIFT,   // {
-	0x64|SHIFT,    // |
+    ISO_REPLACEMENT|SHIFT,    // |
 	0x31|SHIFT,   // }
-	0x34,          // ~  not supported (requires dead key + space)
+	0x34,          // ~  dead key, followed by Space in UsbService
 	0x00           // DEL
 };

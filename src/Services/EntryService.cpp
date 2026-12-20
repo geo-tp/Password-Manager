@@ -9,8 +9,8 @@ void EntryService::addEntry(const Entry& entry) {
     repository.addEntry(entry);
 }
 
-void EntryService::deleteEntry(const Entry& entry) {
-    repository.deleteEntry(entry);
+bool EntryService::deleteEntryAt(size_t index) {
+    return repository.deleteEntryAt(index);
 }
 
 bool EntryService::updateEntry(const Entry& oldEntry, const Entry& newEntry) {

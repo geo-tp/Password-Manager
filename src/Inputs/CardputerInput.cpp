@@ -2,62 +2,50 @@
 
 namespace inputs {
 
-
 char CardputerInput::handler() {
-
-    // Update keyboard state
     M5Cardputer.update();
+    auto& keyboard = M5Cardputer.Keyboard;
+    const bool go = M5Cardputer.BtnA.wasPressed();
+    uint64_t down = 0;
+    char event = KEY_NONE;
 
-    // Bouton GO
-    if (M5Cardputer.BtnA.isPressed()) {
-        delay(150); // debounce
-        return KEY_ESC_CUSTOM;
-    }
-    
-    if (M5Cardputer.Keyboard.isChange()) {
+    // Track logical key positions. isChange() in M5Cardputer 1.1.1 compares only
+    // the number of keys, so it misses swaps and can repeat a key on Shift-up.
+    for (const auto& pos : keyboard.keyList()) {
+        if (pos.x < 0 || pos.x >= 14 || pos.y < 0 || pos.y >= 4) continue;
+        const uint64_t bit = uint64_t{1} << (pos.y * 14 + pos.x);
+        down |= bit;
+        if ((previousKeys & bit) || event != KEY_NONE) continue;
 
-        if (M5Cardputer.Keyboard.isPressed()) {
-            Keyboard_Class::KeysState status = M5Cardputer.Keyboard.keysState();
-
-            if (status.enter) { // go to next menu
-                return KEY_OK;
-            }
-            if (status.del) { 
-                return KEY_DEL;
-            }
-            
-            if(M5Cardputer.Keyboard.isKeyPressed(KEY_ARROW_LEFT)) { // go back to previous menu
-                return KEY_ARROW_LEFT;
-            }
-
-            if(M5Cardputer.Keyboard.isKeyPressed(KEY_ARROW_RIGHT)) { // go to next menu
-                return KEY_ARROW_RIGHT;
-            }
-
-            for (auto c : status.word) {
-                // Issue with %, the only key that requires 2 inputs to display
-                if (c == '%') {
-                    return '5'; 
-                }
-                return c; // retourner le premier char saisi
-            }
+        // Inspect unshifted control keys first. Shifted '*', '+' and '(' share
+        // numeric values with the library's Backspace, Tab and Enter constants.
+        switch (static_cast<uint8_t>(keyboard.getKeyValue(pos).value_first)) {
+            case KEY_ENTER: event = KEY_OK; break;
+            case KEY_BACKSPACE: event = KEY_DEL; break;
+            case KEY_FN: case KEY_OPT: case KEY_LEFT_CTRL: case KEY_LEFT_SHIFT:
+            case KEY_LEFT_ALT: case KEY_TAB: break;
+            default: event = static_cast<char>(keyboard.getKey(pos)); break;
         }
     }
-    delay(10); // debounce
-    return KEY_NONE;
+    previousKeys = down;
+    if (go) return KEY_ESC_CUSTOM;
+    if (event == KEY_NONE) delay(5);
+    return event;
 }
 
 void CardputerInput::waitPress() {
-  while(1){
-    M5Cardputer.update();
-    if (M5Cardputer.Keyboard.isChange()) {
-      if (M5Cardputer.Keyboard.isPressed()) {
-        Keyboard_Class::KeysState status = M5Cardputer.Keyboard.keysState();
-        return;
-      }
+    // Consume the wake gesture, including its release, on this screen.
+    bool pressed = false;
+    while (true) {
+        M5Cardputer.update();
+        if (M5Cardputer.BtnA.isPressed() || M5Cardputer.Keyboard.isPressed()) {
+            pressed = true;
+        } else if (pressed) {
+            previousKeys = 0;
+            return;
+        }
+        delay(10);
     }
-    delay(10);
-  }
 }
 
 }

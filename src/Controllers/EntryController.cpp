@@ -80,8 +80,7 @@ bool EntryController::handleEntryCreation() {
         auto entries = entryService.getAllEntries();
 
         if (!entries.empty()) {
-            std::reverse(entries.begin(), entries.end()); // last created in first
-            lastUsername = entries[0].getUsername();
+            lastUsername = entries.back().getUsername();
         }
     }
 
@@ -117,11 +116,11 @@ bool EntryController::handleEntryUpdate(Entry& entry, Field& field) {
 }
 
 bool EntryController::handleEntryDeletion() {
-    size_t selectedIndex;
     bool entryUpdated = false;
 
-    while (selectedIndex != 1) {
+    while (true) {
         auto entries = entryService.getAllEntries();
+        if (entries.empty()) break;
         std::reverse(entries.begin(), entries.end()); // last created in first
         auto labels = modelTransformer.toStrings(entries);
         std::vector<std::string> delLabels(labels.size(), "Del");
@@ -129,8 +128,9 @@ bool EntryController::handleEntryDeletion() {
         if (selectedIndex == -1) {break;}
         delay(200); // debounce in case of double input
         auto confirmation = confirmationSelector.select("Erase Password", "Delete " + labels[selectedIndex] + " ?");
-        if (confirmation) {
-            entryService.deleteEntry(entries[selectedIndex]);
+        // The display is newest-first. Delete only the confirmed row, even
+        // when multiple records share both the service and username.
+        if (confirmation && entryService.deleteEntryAt(entries.size() - 1 - selectedIndex)) {
             entryUpdated = true;
         }
     }

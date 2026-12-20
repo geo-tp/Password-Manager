@@ -22,17 +22,10 @@ const Entry& EntryRepository::findEntryById(const std::string& id) const {
     return emptyEntry;
 }
 
-bool EntryRepository::deleteEntry(const Entry& entry) {
-    auto it = std::remove_if(entries.begin(), entries.end(),
-                             [&entry](const Entry& currentEntry) {
-                                 return currentEntry.getServiceName() == entry.getServiceName() &&
-                                        currentEntry.getUsername() == entry.getUsername();
-                             });
-    if (it != entries.end()) {
-        entries.erase(it, entries.end());
-        return true;
-    }
-    return false;
+bool EntryRepository::deleteEntryAt(size_t index) {
+    if (index >= entries.size()) return false;
+    entries.erase(entries.begin() + index);
+    return true;
 }
 
 bool EntryRepository::updateEntry(const Entry& oldEntry, const Entry& newEntry) {

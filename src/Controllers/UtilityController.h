@@ -34,7 +34,7 @@ public:
                     TimeTransformer& timeTransformer);
 
 
-    bool handleUsbTyping(std::string sendString);
+    bool handleUsbTyping(const std::string& text);
     bool handleKeyboardInitialization();
     bool handleGeneralSettings();
     void handleLoadNvs();
@@ -42,6 +42,7 @@ public:
     void handleInactivity();
 
 private:
+    bool chooseKeyboardLayout();
     IView& display;
     IInput& input;
     UsbService& usbService;

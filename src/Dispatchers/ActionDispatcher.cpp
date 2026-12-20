@@ -8,6 +8,8 @@ ActionDispatcher::ActionDispatcher(DependencyProvider& provider)
 
 void ActionDispatcher::setup() {
     provider.getUtilityController().handleLoadNvs();
+    // Enumerate at startup. Attachment alone never schedules a field for typing.
+    provider.getUsbService().begin();
     provider.getUtilityController().handleWelcome();
 }
 
@@ -96,7 +98,10 @@ void ActionDispatcher::executeAction(ActionEnum action) {
             break;
 
         case ActionEnum::SelectField:
-            provider.getUtilityController().handleKeyboardInitialization();
+            if (!provider.getUtilityController().handleKeyboardInitialization()) {
+                context = ContextEnum::VaultLoaded;
+                break;
+            }
             selectedField = provider.getEntryController().handleFieldSelection(selectedEntry);
 
             if (selectedField.empty()) {

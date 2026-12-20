@@ -1,5 +1,5 @@
 /*
- * Standard US keyboard layout.
+ * Standard UK PC keyboard layout.
  */
 
 #include "Keyboard_en_UK.h"
@@ -99,7 +99,7 @@ extern const uint8_t KeyboardLayout_en_UK[128] PROGMEM =
 	0x1c|SHIFT,    // Y
 	0x1d|SHIFT,    // Z
 	0x2f,          // [
-	0x64,          // bslash		ok
+    ISO_REPLACEMENT,    // bslash
 	0x30,          // ]
 	0x23|SHIFT,    // ^
 	0x2d|SHIFT,    // _
@@ -131,7 +131,7 @@ extern const uint8_t KeyboardLayout_en_UK[128] PROGMEM =
 	0x1c,          // y
 	0x1d,          // z
 	0x2f|SHIFT,    // {
-	0x35, 		   // |		ok
+    ISO_REPLACEMENT|SHIFT,    // |
 	0x30|SHIFT,    // }
 	0x31|SHIFT,    // ~		ok
 	0x00           // DEL

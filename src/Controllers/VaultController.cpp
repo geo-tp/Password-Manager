@@ -204,6 +204,8 @@ bool VaultController::handleVaultLoading() {
     switch (action) {
         case ActionEnum::LoadSdVault:
             return loadSdVault();
+        default:
+            return false;
     }
 }
 
@@ -249,6 +251,10 @@ bool VaultController::loadSdVault() {
         elementNames = sdService.getCachedDirectoryElements(currentPath);
         if (elementNames.empty()) {
             display.subMessage("No elements found", 2000);
+            if (currentPath == "/") {
+                sdService.close();
+                return false;
+            }
             currentPath = sdService.getParentDirectory(currentPath);
             continue;
         }
@@ -261,7 +267,7 @@ bool VaultController::loadSdVault() {
                 return false;
             }
             currentPath = sdService.getParentDirectory(currentPath);
-
+            continue;
         } else if (!currentPath.empty() && currentPath.back() != '/') {
             currentPath += "/";
         }

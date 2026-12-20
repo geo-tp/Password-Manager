@@ -1,53 +1,64 @@
 #include "UsbService.h"
+#include <atomic>
 
-UsbService::UsbService() 
-    : keyboard(), layout(KeyboardLayout_en_US), initialized(false), initTime(0) {}
+#if !defined(ARDUINO_USB_MODE) || ARDUINO_USB_MODE || ARDUINO_USB_ON_BOOT
+#error "The Cardputer keyboard needs USB OTG mode and application-managed USB startup"
+#endif
+
+namespace {
+// USB events run on a different task. A reconnect or suspend invalidates a
+// send even if the next readiness check already sees a configured endpoint.
+std::atomic<uint32_t> usbSession{0};
+
+void onUsbEvent(void*, esp_event_base_t, int32_t, void*) {
+    ++usbSession;
+}
+}
 
 void UsbService::setLayout(const uint8_t* newLayout) {
     layout = newLayout;
+    keyboard.setLayout(layout);
 }
 
-void UsbService::begin() {
-    if (!initialized) {
-        USB.begin();
-        keyboard.begin(layout);
-        initialized = true;
-        initTime = millis(); // HID needs approx 1.5sec to initialize
+bool UsbService::begin() {
+    if (initialized) return true;
+    if (!listening) {
+        USB.onEvent(onUsbEvent);
+        listening = true;
     }
-}
-
-void UsbService::end() {
-    keyboard.end();
-}
-
-void UsbService::sendString(const std::string& text) {
-    // We wait 1.5sec for hid init
-    while (millis() - initTime < 1500) {
-        delay(10);
-    }
-    
-    keyboard.releaseAll();
-    for (const char& c : text) {
-        keyboard.write(c);
-    }
-}
-
-bool UsbService::isReady() const {
+    keyboard.begin(layout);
+    USB.productName("Cardputer Keyboard");
+    initialized = USB.begin();
     return initialized;
 }
 
-void UsbService::sendChunkedString(const std::string& data, size_t chunkSize, unsigned long delayBetweenChunks) {
-    size_t totalLength = data.length();
-    size_t sentLength = 0;
+bool UsbService::isReady() {
+    return initialized && USB && keyboard.ready();
+}
 
-    while (sentLength < totalLength) {
-        size_t remainingLength = totalLength - sentLength;
-        size_t currentChunkSize = (remainingLength > chunkSize) ? chunkSize : remainingLength;
-
-        std::string chunk = data.substr(sentLength, currentChunkSize);
-        sendString(chunk);
-
-        sentLength += currentChunkSize;
-        delay(delayBetweenChunks);
+UsbService::Result UsbService::sendString(const std::string& text) {
+    if (text.empty()) return Result::Empty;
+    // Validate the whole field before the first report. Never interpret UTF-8
+    // bytes or control characters in a stored value as keyboard commands.
+    for (unsigned char c : text) {
+        if (c < ' ' || c > '~' || !layout || !layout[c]) return Result::Unsupported;
     }
+
+    const auto session = usbSession.load();
+    if (!isReady()) return Result::NotReady;
+    if (!keyboard.releaseAll()) return Result::Interrupted;
+
+    auto send = [&](unsigned char c) {
+        return session == usbSession.load() && isReady() && keyboard.write(c) == 1;
+    };
+    for (unsigned char c : text) {
+        // On standard Brazilian ABNT2 these accents require a trailing Space.
+        const bool deadKey = layout == KeyboardLayout_pt_BR && (c == '^' || c == '`' || c == '~');
+        if (!send(c) || (deadKey && !send(' ')) || session != usbSession.load()) {
+            // A prefix may have reached the host. Only retry a neutral release.
+            keyboard.releaseAll();
+            return Result::Interrupted;
+        }
+    }
+    return Result::Sent;
 }

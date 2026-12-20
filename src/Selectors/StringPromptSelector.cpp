@@ -26,7 +26,7 @@ std::string StringPromptSelector::select(
         if (key == KEY_OK && output.length() >= minLength) {
             break; // confirm if minLength
         }
-        if ((key == KEY_ARROW_LEFT || key == KEY_ESC_CUSTOM) && backButton) {
+        if (backButton && (key == KEY_ESC_CUSTOM || (isalnumOnly && (key == KEY_ARROW_LEFT || key == KEY_BACKTICK)))) {
             return ""; // return
         }
         if (key == KEY_DEL && !output.empty()) {
@@ -37,7 +37,7 @@ std::string StringPromptSelector::select(
                 output.pop_back();
             }
         }
-        else if ((isalnumOnly ? std::isalnum(key) : std::isprint(key)) && output.size() < limit) {
+        else if ((isalnumOnly ? std::isalnum(static_cast<unsigned char>(key)) : (key >= ' ' && key <= '~')) && output.size() < limit) {
             output += key;
             autoDelete = false;
         }

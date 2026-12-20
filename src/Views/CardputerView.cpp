@@ -21,23 +21,23 @@ void CardputerView::welcome(uint8_t defaultBrightness) {
     Display->setTextColor(TEXT_COLOR);
     Display->setTextSize(2);
     Display->setCursor(getCenterOffset(title), 28);
-    Display->printf(title.c_str());
+    Display->print(title.c_str());
     Display->setTextColor(PRIMARY_COLOR);
     Display->fillRoundRect(92, 53, 133, ((Display->height() / 2) + 2), DEFAULT_ROUND_RECT, RECT_COLOR_DARK);
     Display->drawRoundRect(92, 53, 133, ((Display->height() / 2) + 2), DEFAULT_ROUND_RECT, PRIMARY_COLOR);
     Display->setTextColor(TEXT_COLOR);
     Display->setTextSize(1.2);
     Display->setCursor(126, 68);
-    Display->printf("<- Github");
+    Display->print("<- Github");
     Display->setCursor(125, 80);
     Display->setTextSize(1);
-    Display->printf("1.0 Version");
+    Display->print("1.0 USB dev");
     Display->setCursor(126, 92);
-    Display->printf("Made By Geo");
+    Display->print("Made By Geo");
     Display->setTextColor(PRIMARY_COLOR);
     Display->setCursor(107, 108);
     Display->setTextSize(1.4);
-    Display->printf("Press any key");
+    Display->print("Press any key");
     Display->drawRect(12, 53, ((Display->height() / 2) + 2), ((Display->height() / 2) + 2), PRIMARY_COLOR);
     Display->qrcode("github.com/geo-tp/Password-Manager", 13, 54, Display->height() / 2, 4);
 
@@ -73,14 +73,14 @@ void CardputerView::topBar(const std::string& title, bool submenu, bool searchBa
         drawSearchIcon(Display->width() - 20, marginY-2, 10, PRIMARY_COLOR);
         offsetX = getCenterOffset(searchQuery, Display->width());
         Display->setCursor(offsetX, marginY);
-        Display->printf(searchQuery.c_str());
+        Display->print(searchQuery.c_str());
     } else {
         Display->setTextColor(TEXT_COLOR);
         Display->setTextSize(TEXT_WIDE);
         auto truncatedTitle = truncateString(title, 22);
         offsetX = getCenterOffset(truncatedTitle, Display->width());
         Display->setCursor(offsetX, marginY);
-        Display->printf(truncatedTitle.c_str());
+        Display->print(truncatedTitle.c_str());
     }
 }
 
@@ -131,14 +131,14 @@ void CardputerView::horizontalSelectionWithIcons(
     Display->setTextSize(TEXT_BIG);
     Display->setTextColor(TEXT_COLOR);
     Display->setCursor(getCenterOffset(options[selectedIndex]), 110);
-    Display->printf(options[selectedIndex].c_str());
+    Display->print(options[selectedIndex].c_str());
 
     // Arrows for navigation
     Display->setTextColor(RECT_COLOR_DARK);
     Display->setCursor(17, 50);
-    Display->printf("<");
+    Display->print("<");
     Display->setCursor(Display->width() - 30, 50);
-    Display->printf(">");
+    Display->print(">");
 
     // Reset text color to default
     Display->setTextColor(PRIMARY_COLOR);
@@ -161,9 +161,9 @@ void CardputerView::horizontalSelectionWithoutIcons(
     Display->setTextSize(TEXT_WIDE);
     Display->setTextColor(PRIMARY_COLOR);
     Display->setCursor(getCenterOffset(description1), 48);
-    Display->printf(description1.c_str());
+    Display->print(description1.c_str());
     Display->setCursor(getCenterOffset(description2), 113);
-    Display->printf(description2.c_str());
+    Display->print(description2.c_str());
 
     // Name box
     Display->fillRoundRect(40, 63, Display->width() - 80, 35, DEFAULT_ROUND_RECT, RECT_COLOR_DARK);
@@ -173,13 +173,13 @@ void CardputerView::horizontalSelectionWithoutIcons(
     Display->setTextSize(TEXT_WIDE);
     Display->setTextColor(TEXT_COLOR);
     Display->setCursor(getCenterOffset(options[selectedIndex]), 80);
-    Display->printf(options[selectedIndex].c_str());
+    Display->print(options[selectedIndex].c_str());
 
     // Arrows for navigation
     Display->setCursor(20, 78);
-    Display->printf("<");
+    Display->print("<");
     Display->setCursor(Display->width() - 27, 78);
-    Display->printf(">");
+    Display->print(">");
 
     // Reset text color to default
     Display->setTextColor(PRIMARY_COLOR);
@@ -234,7 +234,7 @@ void CardputerView::verticalSelectionSimple(
         Display->setTextSize(TEXT_LARGE);
         Display->setTextColor(TEXT_COLOR);
 
-        Display->printf(truncateString(options[index], 20).c_str());
+        Display->print(truncateString(options[index], 20).c_str());
     }
 }
 
@@ -269,7 +269,7 @@ void CardputerView::verticalSelectionWithLabelsAndShortcuts(
         Display->drawRoundRect(x, y, labelWidth+16, 22, DEFAULT_ROUND_RECT, PRIMARY_COLOR);
         Display->setCursor(x + 8, y + 12);
         Display->setTextColor(PRIMARY_COLOR);
-        Display->printf(optionLabels[index].c_str());
+        Display->print(optionLabels[index].c_str());
 
         // Option principale
         auto truncatedOption = truncateString(options[index], 18);
@@ -277,7 +277,7 @@ void CardputerView::verticalSelectionWithLabelsAndShortcuts(
         Display->setCursor(labelWidth+28, y + 12);
         Display->setTextSize(TEXT_WIDE);
         Display->setTextColor(TEXT_COLOR);
-        Display->printf(truncatedOption.c_str());
+        Display->print(truncatedOption.c_str());
 
         // Raccourci
         if (!shortcuts.empty()) {
@@ -286,7 +286,7 @@ void CardputerView::verticalSelectionWithLabelsAndShortcuts(
             Display->setTextColor(TEXT_COLOR);
             Display->setTextSize(TEXT_WIDE);
             Display->setCursor(Display->width() - 28, y+12);
-            Display->printf(shortcuts[index].c_str());
+            Display->print(shortcuts[index].c_str());
         }
 
     }
@@ -295,9 +295,9 @@ void CardputerView::verticalSelectionWithLabelsAndShortcuts(
     if (visibleMention) {
         Display->setTextSize(TEXT_WIDE);
         Display->setTextColor(PRIMARY_COLOR);
-        std::string mention = "Plug in USB as keyboard";
+        std::string mention = "OK opens field";
         Display->setCursor(getCenterOffset(mention), 122);
-        Display->printf(mention.c_str());
+        Display->print(mention.c_str());
     }
 }
 
@@ -312,7 +312,7 @@ void CardputerView::subMessage(std::string message, int delayMs) {
     Display->setTextSize(TEXT_WIDE);
     Display->setTextColor(TEXT_COLOR);
     Display->setCursor(getCenterOffset(message), 80);
-    Display->printf(message.c_str());
+    Display->print(message.c_str());
     Display->setTextSize(TEXT_MEDIUM);
 
     if (delayMs) {
@@ -331,7 +331,7 @@ void CardputerView::stringPrompt(std::string label, std::string value, bool back
     Display->setTextSize(TEXT_MEDIUM);
     Display->setTextColor(TEXT_COLOR);
     Display->setCursor(getCenterOffset(label), 48);
-    Display->printf(label.c_str());
+    Display->print(label.c_str());
 
     // Check the length of the input and truncate if necessary
     std::string truncatedInput;
@@ -345,7 +345,7 @@ void CardputerView::stringPrompt(std::string label, std::string value, bool back
     Display->setTextSize(TEXT_MEDIUM_LARGE);
     Display->fillRoundRect(42, 62, 155, 25, DEFAULT_ROUND_RECT, RECT_COLOR_DARK);
     Display->setCursor(51, 73);
-    Display->printf(truncatedInput.c_str());
+    Display->print(truncatedInput.c_str());
 
     size_t xPos = 110; 
     if (backButton) {
@@ -353,7 +353,7 @@ void CardputerView::stringPrompt(std::string label, std::string value, bool back
         Display->fillRoundRect(53, 95, 40, 20, DEFAULT_ROUND_RECT, RECT_COLOR_DARK);
         Display->drawRoundRect(53, 95, 40, 20, DEFAULT_ROUND_RECT, PRIMARY_COLOR);
         Display->setCursor(70, 105);
-        Display->printf("<");
+        Display->print("<");
         xPos = 135;
     }
 
@@ -367,7 +367,7 @@ void CardputerView::stringPrompt(std::string label, std::string value, bool back
 
     Display->setTextSize(TEXT_MEDIUM);
     Display->setCursor(xPos+5, 106);
-    Display->printf("OK");
+    Display->print("OK");
 }
 
 void CardputerView::confirmationPrompt(std::string label) {
@@ -382,19 +382,19 @@ void CardputerView::confirmationPrompt(std::string label) {
     Display->setTextColor(TEXT_COLOR);
     auto truncatedLabel= truncateString(label, 24);
     Display->setCursor(getCenterOffset(truncatedLabel), 62);
-    Display->printf(truncatedLabel.c_str());
+    Display->print(truncatedLabel.c_str());
     Display->setTextSize(TEXT_MEDIUM);
 
     // < button
     Display->fillRoundRect(65, 85, 40, 20, DEFAULT_ROUND_RECT, RECT_COLOR_DARK);
     Display->drawRoundRect(65, 85, 40, 20, DEFAULT_ROUND_RECT, PRIMARY_COLOR);
     Display->setCursor(81, 96);
-    Display->printf("<");
+    Display->print("<");
 
     // ok button
     Display->fillRoundRect(128, 85, 40, 20, DEFAULT_ROUND_RECT, PRIMARY_COLOR);
     Display->setCursor(142, 96);
-    Display->printf("OK");
+    Display->print("OK");
 }
 
 void CardputerView::value(std::string label, std::string value) {
@@ -420,28 +420,28 @@ void CardputerView::value(std::string label, std::string value) {
 
     Display->setCursor(x, y);
     Display->setTextColor(TEXT_COLOR);
-    Display->printf(value.c_str());
+    Display->print(value.c_str());
 
     // Display "M" button
     Display->setTextSize(1.6);
     Display->fillRoundRect(38, 95, 20, 15, DEFAULT_ROUND_RECT, PRIMARY_COLOR);
     Display->setTextColor(TEXT_COLOR);
     Display->setCursor(45, 102);
-    Display->printf("m");
+    Display->print("m");
 
     Display->setCursor(68, 103);
     Display->setTextColor(PRIMARY_COLOR);
-    Display->printf("to modify field");
+    Display->print("to modify field");
 
     // Display "OK" button
     Display->fillRoundRect(33, 117, 30, 15, DEFAULT_ROUND_RECT, PRIMARY_COLOR);
     Display->setTextColor(TEXT_COLOR);
     Display->setCursor(40, 125);
-    Display->printf("ok");
+    Display->print("ok");
 
     Display->setCursor(72, 125);
     Display->setTextColor(PRIMARY_COLOR);
-    Display->printf("to send via USB");
+    Display->print("to send via USB");
 
     Display->setTextColor(TEXT_COLOR);
 }
@@ -462,7 +462,7 @@ void CardputerView::drawSubMenuReturn(uint8_t x, uint8_t y) {
     Display->setTextSize(TEXT_WIDE);
     Display->setTextColor(PRIMARY_COLOR);
     Display->setCursor(x, y);
-    Display->printf("<");
+    Display->print("<");
 }
 
 void CardputerView::drawSearchIcon(int x, int y, int size, uint16_t color) {
@@ -487,9 +487,9 @@ void CardputerView::debug(const std::string& message) {
     Display->setTextSize(TEXT_MEDIUM);
     Display->fillScreen(TFT_BLACK);
     Display->setCursor(100, 10);
-    Display->printf("DEBUG");
+    Display->print("DEBUG");
     Display->setCursor(10, 50);
-    Display->printf(message.c_str());
+    Display->print(message.c_str());
     delay(3000);
 }
 

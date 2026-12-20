@@ -63,34 +63,27 @@ void USBHIDKeyboard::onEvent(arduino_usb_hid_keyboard_event_t event, esp_event_h
 }
 
 void USBHIDKeyboard::_onOutput(uint8_t report_id, const uint8_t* buffer, uint16_t len){
-    if(report_id == HID_REPORT_ID_KEYBOARD){
+    if(report_id == HID_REPORT_ID_KEYBOARD && buffer && len){
         arduino_usb_hid_keyboard_event_data_t p;
         p.leds = buffer[0];
         arduino_usb_event_post(ARDUINO_USB_HID_KEYBOARD_EVENTS, ARDUINO_USB_HID_KEYBOARD_LED_EVENT, &p, sizeof(arduino_usb_hid_keyboard_event_data_t), portMAX_DELAY);
     }
 }
 
-void USBHIDKeyboard::sendReport(KeyReport* keys)
+bool USBHIDKeyboard::sendReport(const KeyReport* keys)
 {
-    hid_keyboard_report_t report;
-    report.reserved = 0;
+    hid_keyboard_report_t report{};
     report.modifier = keys->modifiers;
-    if (keys->keys) {
-        memcpy(report.keycode, keys->keys, 6);
-    } else {
-        memset(report.keycode, 0, 6);
-    }
-    hid.SendReport(HID_REPORT_ID_KEYBOARD, &report, sizeof(report));
+    memcpy(report.keycode, keys->keys, sizeof(report.keycode));
+    return hid.SendReport(HID_REPORT_ID_KEYBOARD, &report, sizeof(report));
 }
-
-#define SHIFT 0x80
 
 size_t USBHIDKeyboard::pressRaw(uint8_t k) 
 {
     uint8_t i;
     if (k >= 0xE0 && k < 0xE8) {
         // it's a modifier key
-        _keyReport.modifiers |= (1<<(k-0x80));
+        _keyReport.modifiers |= (1u << (k - 0xE0));
     } else if (k && k < 0xA5) {
         // Add k to the key report only if it's not already present
         // and if there is an empty slot.
@@ -112,8 +105,7 @@ size_t USBHIDKeyboard::pressRaw(uint8_t k)
         //not a modifier and not a key
         return 0;
     }
-    sendReport(&_keyReport);
-    return 1;
+    return sendReport(&_keyReport) ? 1 : 0;
 }
 
 size_t USBHIDKeyboard::releaseRaw(uint8_t k) 
@@ -121,7 +113,7 @@ size_t USBHIDKeyboard::releaseRaw(uint8_t k)
     uint8_t i;
     if (k >= 0xE0 && k < 0xE8) {
         // it's a modifier key
-        _keyReport.modifiers &= ~(1<<(k-0x80));
+        _keyReport.modifiers &= ~(1u << (k - 0xE0));
     } else if (k && k < 0xA5) {
         // Test the key report to see if k is present.  Clear it if it exists.
         // Check all positions in case the key is present more than once (which it shouldn't be)
@@ -135,87 +127,59 @@ size_t USBHIDKeyboard::releaseRaw(uint8_t k)
         return 0;
     }
 
-    sendReport(&_keyReport);
-    return 1;
+    return sendReport(&_keyReport) ? 1 : 0;
 }
 
-// press() adds the specified key (printing, non-printing, or modifier)
-// to the persistent key report and sends the report.  Because of the way 
-// USB HID works, the host acts like the key remains pressed until we 
-// call release(), releaseAll(), or otherwise clear the report and resend.
-size_t USBHIDKeyboard::press(uint8_t k) 
-{
-    if (k >= 0x88) {         // it's a non-printing key (not a modifier)
-        k = k - 0x88;
-    } else if (k >= 0x80) {  // it's a modifier key
-        _keyReport.modifiers |= (1<<(k-0x80));
-        k = 0;
-    } else {                // it's a printing key
-        k = _asciimap[k];
-        if (!k) {
-            return 0;
-        }
+namespace {
+struct Stroke {
+    uint8_t code;
+    uint8_t modifiers;
+};
 
-		if ((k & ALT_GR) == ALT_GR) {
-			_keyReport.modifiers |= 0x40;	// AltGr = right Alt
-			k &= 0x3F;
-		} else if ((k & SHIFT) == SHIFT) {
-			_keyReport.modifiers |= 0x02;	// the left shift modifier
-			k &= 0x7F;
-		}
-		if (k == ISO_REPLACEMENT)
-			k = ISO_KEY;
-	}
-    return pressRaw(k);
-}
-
-// release() takes the specified key out of the persistent key report and
-// sends the report.  This tells the OS the key is no longer pressed and that
-// it shouldn't be repeated any more.
-size_t USBHIDKeyboard::release(uint8_t k) 
-{
-    if (k >= 0x88) {         // it's a non-printing key (not a modifier)
-        k = k - 0x88;
-    } else if (k >= 0x80) {  // it's a modifier key
-        _keyReport.modifiers &= ~(1<<(k-0x80));
-        k = 0;
-    } else {                // it's a printing key
-        k = _asciimap[k];
-        if (!k) {
-            return 0;
-        }
-		if ((k & ALT_GR) == ALT_GR) {
-			_keyReport.modifiers &= ~(0x40);	// AltGr = right Alt
-			k &= 0x3F;
-		} else if ((k & SHIFT) == SHIFT) {
-			_keyReport.modifiers &= ~(0x02);	// the left shift modifier
-			k &= 0x7F;
-		}
-		if (k == ISO_REPLACEMENT)
-			k = ISO_KEY;
+// A layout byte stores a usage, Shift + usage, or AltGr + usage.
+// Expand the two ISO/ABNT2 placeholders only after stripping modifier bits.
+Stroke decode(const uint8_t* layout, uint8_t key) {
+    if (key >= 0x88) return {static_cast<uint8_t>(key - 0x88), 0};
+    if (key >= 0x80) return {static_cast<uint8_t>(key - 0x80 + 0xE0), 0};
+    if (!layout) return {0, 0};
+    uint8_t code = layout[key];
+    uint8_t mods = 0;
+    if ((code & ALT_GR) == ALT_GR) {
+        mods = 0x40;
+        code &= 0x3F;
+    } else if (code & SHIFT) {
+        mods = 0x02;
+        code &= 0x7F;
     }
-    return releaseRaw(k);
+    if (code == ISO_REPLACEMENT) code = ISO_KEY;
+    if (code == ABNT2_REPLACEMENT) code = ABNT2_KEY;
+    return {code, mods};
+}
 }
 
-void USBHIDKeyboard::releaseAll(void)
-{
-    _keyReport.keys[0] = 0;
-    _keyReport.keys[1] = 0; 
-    _keyReport.keys[2] = 0;
-    _keyReport.keys[3] = 0; 
-    _keyReport.keys[4] = 0;
-    _keyReport.keys[5] = 0; 
-    _keyReport.modifiers = 0;
-    sendReport(&_keyReport);
+size_t USBHIDKeyboard::press(uint8_t k) {
+    const auto key = decode(_asciimap, k);
+    _keyReport.modifiers |= key.modifiers;
+    return pressRaw(key.code);
 }
 
-size_t USBHIDKeyboard::write(uint8_t c)
-{
-    uint8_t p = press(c);  // Keydown
+size_t USBHIDKeyboard::release(uint8_t k) {
+    const auto key = decode(_asciimap, k);
+    _keyReport.modifiers &= ~key.modifiers;
+    return releaseRaw(key.code);
+}
+
+bool USBHIDKeyboard::releaseAll() {
+    _keyReport = {};
+    return sendReport(&_keyReport);
+}
+
+size_t USBHIDKeyboard::write(uint8_t c) {
+    const bool pressed = press(c);
     delay(15);
-    release(c);            // Keyup
+    const bool released = release(c);
     delay(15);
-    return p;              // just return the result of press() since release() almost always returns 1
+    return pressed && released ? 1 : 0;
 }
 
 size_t USBHIDKeyboard::write(const uint8_t *buffer, size_t size) {

@@ -6,8 +6,8 @@ std::string JsonTransformer::emptyJsonStructure() {
     JsonDocument doc;
 
     JsonObject root = doc.to<JsonObject>();
-    root.createNestedArray("entries");
-    root.createNestedArray("categories");
+    root["entries"].to<JsonArray>();
+    root["categories"].to<JsonArray>();
 
     std::string jsonContent;
     serializeJson(doc, jsonContent);
@@ -20,7 +20,7 @@ std::string JsonTransformer::toJson(const std::vector<Entry>& entries) {
 
     JsonArray entriesArray = doc.to<JsonArray>();
     for (const auto& entry : entries) {
-        JsonObject entryObj = entriesArray.createNestedObject();
+        JsonObject entryObj = entriesArray.add<JsonObject>();
         entryObj["id"] = entry.getId();
         entryObj["serviceName"] = entry.getServiceName();
         entryObj["username"] = entry.getUsername();
@@ -74,7 +74,7 @@ std::string JsonTransformer::toJson(const std::vector<Category>& categories) {
 
     JsonArray categoriesArray = doc.to<JsonArray>();
     for (const auto& category : categories) {
-        JsonObject categoryObj = categoriesArray.createNestedObject();
+        JsonObject categoryObj = categoriesArray.add<JsonObject>();
         categoryObj["index"] = category.getIndex();
         categoryObj["name"] = category.getName();
         categoryObj["colorCode"] = category.getColorCode();
@@ -114,18 +114,18 @@ std::string JsonTransformer::mergeEntriesAndCategoriesToJson(const std::vector<E
     JsonDocument doc;
     JsonObject root = doc.to<JsonObject>();
 
-    JsonArray categoriesArray = root.createNestedArray("categories");
+    JsonArray categoriesArray = root["categories"].to<JsonArray>();
     for (const auto& category : categories) {
-        JsonObject categoryObj = categoriesArray.createNestedObject();
+        JsonObject categoryObj = categoriesArray.add<JsonObject>();
         categoryObj["index"] = category.getIndex();
         categoryObj["name"] = category.getName();
         categoryObj["colorCode"] = category.getColorCode();
         categoryObj["iconPath"] = category.getIconPath();
     }
 
-    JsonArray entriesArray = root.createNestedArray("entries");
+    JsonArray entriesArray = root["entries"].to<JsonArray>();
     for (const auto& entry : entries) {
-        JsonObject entryObj = entriesArray.createNestedObject();
+        JsonObject entryObj = entriesArray.add<JsonObject>();
         entryObj["id"] = entry.getId();
         entryObj["serviceName"] = entry.getServiceName();
         entryObj["username"] = entry.getUsername();
