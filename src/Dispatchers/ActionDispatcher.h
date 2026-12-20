@@ -2,8 +2,7 @@
 #define APP_DISPATCHER_H
 
 #include <Providers/DependencyProvider.h>
-#include <Models/Entry.h>
-#include <Models/Field.h>
+#include <States/VaultSession.h>
 #include <Enums/ActionEnum.h>
 #include <Enums/KeyboardLayoutEnum.h>
 #include <Enums/IconEnum.h>
@@ -21,8 +20,7 @@ public:
 private:
     DependencyProvider& provider;
     ContextEnum context; // Selection Context
-    Entry selectedEntry;
-    Field selectedField;
+    VaultSession session;
 
     // Méthodes privées
     ActionEnum determineActionByContext();

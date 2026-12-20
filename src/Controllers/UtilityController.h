@@ -39,7 +39,7 @@ public:
     bool handleGeneralSettings();
     void handleLoadNvs();
     void handleWelcome();
-    void handleInactivity();
+    void handleInactivity(bool wasOpen);
 
 private:
     bool chooseKeyboardLayout();

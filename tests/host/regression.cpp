@@ -2,6 +2,7 @@
 #include <cassert>
 #include <iostream>
 #include <set>
+#include <States/VaultSession.h>
 #include <Inputs/CardputerInput.h>
 #include <Controllers/UtilityController.h>
 #include <Selectors/FieldActionSelector.h>
@@ -49,7 +50,12 @@ struct Sequence : IInput {
         input.erase(input.begin());
         return key;
     }
-    void waitPress() override { assert(false); }
+    MockView* wakeView = nullptr;
+    void waitPress() override {
+        assert(wakeView && wakeView->message == "Vault locked");
+        assert(GlobalState::getInstance().getLoadedVaultPath().empty());
+        wakeView = nullptr;
+    }
 };
 
 static void checkKeys() {
@@ -223,6 +229,41 @@ static void checkUi(UsbService& usb) {
     assert(!entries.deleteEntryAt(2) && entries.deleteEntryAt(0));
     assert(repo.getAllEntries().size()==1 && repo.getAllEntries()[0].getPassword()=="B");
     std::cout << "PASS  text and JSON round trip, search, duplicate rows, empty selection and field actions\n";
+
+    CategoryRepository catRepo;
+    CategoryService categories(catRepo);
+    VaultSession session(entries, categories);
+    for (bool lock : {false, true}) {
+        state.setSelectedKeyboardLayout("English (UK)");
+        state.setLoadedVaultPath("/dummy.vault");
+        state.setLoadedVaultPassword("dummy");
+        state.setLastUsedUsername("test-user");
+        std::string name = "demo";
+        entries.setContainerName(name);
+        entries.addEntry(Entry("demo", "test-user", dummy, ""));
+        categories.addCategory(Category(1, "test category"));
+        session.selectedEntry = entries.getAllEntries().back();
+        session.selectedField = Field("Pass", dummy);
+        if (lock) timer.lockVault();
+        const bool wasOpen = session.reset();
+        assert(wasOpen && state.getLoadedVaultPath().empty());
+        assert(state.getLoadedVaultPassword().empty() && state.getLastUsedUsername().empty());
+        assert(session.selectedEntry.empty() && session.selectedField.empty());
+        assert(entries.getVaultName().empty() && entries.getAllEntries().empty());
+        assert(categories.getAllCategories().empty() && reports.empty());
+        assert(state.getSelectedKeyboardLayout() == "English (UK)");
+        if (lock) {
+            assert(state.getVaultIsLocked());
+            input.wakeView = &view;
+            utility.handleInactivity(wasOpen);
+            assert(!input.wakeView && !state.getVaultIsLocked() && reports.empty());
+            timer.reset();
+        }
+        assert(!session.reset());
+        entries.addEntry(Entry("new", "new-user", "new-value", ""));
+        assert(entries.getAllEntries().size() == 1 && entries.getAllEntries()[0].getServiceName()=="new");
+    }
+    std::cout << "PASS  vault reset, fresh entries, cleared selections and locked screen before wake\n";
 
     nvs.saveString(state.getNvsKeyboardLayout(),"English (UK)");
     utility.handleLoadNvs();

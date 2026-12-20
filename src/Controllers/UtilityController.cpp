@@ -176,16 +176,13 @@ bool UtilityController::handleGeneralSettings() {
     }
 }
 
-void UtilityController::handleInactivity() {
+void UtilityController::handleInactivity(bool wasOpen) {
+    // Replace the last screen before waiting for a wake gesture.
+    display.topBar("Inactivity", false, false);
+    display.subMessage(wasOpen ? "Vault locked" : "Press any key", 0);
     ledService.showLed();
     input.waitPress();
     ledService.clearLed();
     display.setBrightness(globalState.getSelectedScreenBrightness());
-    if (!globalState.getLoadedVaultPath().empty()) {
-        display.topBar("Inactivity", false, false);
-        display.subMessage("Vault has been locked", 3000);
-        globalState.setLoadedVaultPath("");
-        globalState.setLoadedVaultPassword("");
-        globalState.setVaultIsLocked(false);
-    }
+    globalState.setVaultIsLocked(false);
 }
