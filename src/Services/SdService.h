@@ -2,6 +2,7 @@
 #define SD_SERVICE_H
 
 #include <SD.h>
+#include "VaultStorage.h"
 #include <SPI.h>
 #include <vector>
 #include <string>
@@ -28,7 +29,7 @@ public:
     std::string readFile(const std::string& filePath);
 
     bool writeFile(const std::string& filePath, const std::string& data);
-    bool writeBinaryFile(const std::string& filePath, const std::vector<uint8_t>& data);
+    vault_storage::Result saveVault(const std::string& path, const std::vector<uint8_t>& data, bool replace);
     bool appendToFile(const std::string& filePath, const std::string& data);
     bool deleteFile(const std::string& filePath);
     bool validateVaultFile(const std::string& filePath);

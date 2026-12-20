@@ -14,7 +14,7 @@ TimeTransformer::TimeTransformer() {
     };
 }
 
-std::string TimeTransformer::toLabel(uint32_t timeMs) const {
+std::string TimeTransformer::toLabel(std::uint32_t timeMs) const {
     for (size_t i = 0; i < timeValues.size(); ++i) {
         if (timeValues[i] == timeMs) {
             return timeLabels[i];
@@ -23,7 +23,7 @@ std::string TimeTransformer::toLabel(uint32_t timeMs) const {
     return "Unknown";
 }
 
-uint32_t TimeTransformer::toMilliseconds(const std::string& label) const {
+std::uint32_t TimeTransformer::toMilliseconds(const std::string& label) const {
     for (size_t i = 0; i < timeLabels.size(); ++i) {
         if (timeLabels[i] == label) {
             return timeValues[i];
@@ -36,6 +36,6 @@ const std::vector<std::string>& TimeTransformer::getAllTimeLabels() const {
     return timeLabels;
 }
 
-const std::vector<uint32_t>& TimeTransformer::getAllTimeValues() const {
+const std::vector<std::uint32_t>& TimeTransformer::getAllTimeValues() const {
     return timeValues;
 }

@@ -65,3 +65,7 @@
 #define ALT_GR 0xc0
 #define ISO_KEY 0x64
 #define ISO_REPLACEMENT 0x32
+// The Brazilian /? key is HID International1. Its high bit conflicts with
+// SHIFT, so reserve an unused byte in the packed printable-character tables.
+#define ABNT2_REPLACEMENT 0x03
+#define ABNT2_KEY 0x87

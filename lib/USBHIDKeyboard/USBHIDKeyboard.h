@@ -135,8 +135,8 @@ class USBHIDKeyboard: public USBHIDDevice, public Print
 {
 private:
     USBHID hid;
-    KeyReport _keyReport;
-    const uint8_t *_asciimap;
+    KeyReport _keyReport{};
+    const uint8_t *_asciimap = KeyboardLayout_en_US;
 public:
     USBHIDKeyboard(void);
     void begin(const uint8_t *layout = KeyboardLayout_en_US); //void begin(void);
@@ -145,8 +145,10 @@ public:
     size_t write(const uint8_t *buffer, size_t size);
     size_t press(uint8_t k);
     size_t release(uint8_t k);
-    void releaseAll(void);
-    void sendReport(KeyReport* keys);
+    bool ready() { return hid.ready(); }
+    void setLayout(const uint8_t *layout) { _asciimap = layout; }
+    bool releaseAll(void);
+    bool sendReport(const KeyReport* keys);
 
     //raw functions work with TinyUSB's HID_KEY_* macros
     size_t pressRaw(uint8_t k);

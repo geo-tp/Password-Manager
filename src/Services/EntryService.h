@@ -19,7 +19,7 @@ public:
     bool isEntryExpired(const Entry& entry);
 
     void addEntry(const Entry& entry);
-    void deleteEntry(const Entry& entry);
+    bool deleteEntryAt(size_t index);
     bool updateEntry(const Entry& oldEntry, const Entry& newEntry);
     Entry findEntryById(const std::string& id);
     std::vector<Entry> getAllEntries();

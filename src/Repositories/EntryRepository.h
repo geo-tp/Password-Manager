@@ -16,7 +16,7 @@ public:
     const std::vector<Entry>& getAllEntries() const;
     void setEntries(std::vector<Entry>& ents);
     const Entry& findEntryById(const std::string& id) const;
-    bool deleteEntry(const Entry& entry);
+    bool deleteEntryAt(size_t index);
     bool updateEntry(const Entry& oldEntry, const Entry& newEntry);
 
     void setContainerName(std::string& name);

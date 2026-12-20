@@ -52,20 +52,20 @@ public:
         verticalSelectionCalled = true;
     }
 
-    void value(std::string label, std::string val) {
+    void value(std::string label, std::string val) override {
         valueCalled = true;
     }
 
-    void subMessage(std::string message, int delayMs) {
-        message = message;
+    void subMessage(std::string message, int delayMs) override {
+        this->message = message;
         subMessageCalled = true;
     }
 
-    void confirmationPrompt(std::string label) {
+    void confirmationPrompt(std::string label) override {
         confirmationPromptCalled = true;
     }
 
-    void stringPrompt(std::string label, std::string value, bool backButton, size_t minLength) {
+    void stringPrompt(std::string label, std::string value, bool backButton, size_t minLength) override {
         stringPromptCalled = true;
     }
 

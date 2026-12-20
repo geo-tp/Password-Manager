@@ -22,6 +22,7 @@ bool SdService::begin() {
 
 void SdService::close() {
     SD.end();
+    cachedDirectoryElements.clear();
     sdCardMounted = false;
 }
 
@@ -97,13 +98,12 @@ std::vector<uint8_t> SdService::readBinaryFile(const std::string& filePath) {
     }
 
     File file = SD.open(filePath.c_str(), FILE_READ);
-    if (file) {
-        content.reserve(file.size());
-        while (file.available()) {
-            content.push_back(file.read());
-        }
-        file.close();
-    }
+    if (!file || file.isDirectory()) return {};
+    const size_t size = file.size();
+    content.resize(size);
+    const size_t count = size ? file.read(content.data(), size) : 0;
+    file.close();
+    if (count != size) return {};
     return content;
 }
 
@@ -137,18 +137,12 @@ bool SdService::writeFile(const std::string& filePath, const std::string& data) 
     return false;
 }
 
-bool SdService::writeBinaryFile(const std::string& filePath, const std::vector<uint8_t>& data) {
-    if (!sdCardMounted) {
-        return false;
-    }
-
-    File file = SD.open(filePath.c_str(), FILE_WRITE);
-    if (file) {
-        file.write(data.data(), data.size());
-        file.close();
-        return true;
-    }
-    return false;
+vault_storage::Result SdService::saveVault(const std::string& path, const std::vector<uint8_t>& data, bool replace) {
+    if (!sdCardMounted || !validateVaultFile(path)) return vault_storage::Result::Failed;
+    if (replace && !isFile(path)) return vault_storage::Result::Failed;
+    const auto result = vault_storage::save(SD, path, data, replace);
+    removeCachedPath(getParentDirectory(path));
+    return result;
 }
 
 bool SdService::appendToFile(const std::string& filePath, const std::string& data) {

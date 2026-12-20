@@ -1,19 +1,30 @@
 #include "ActionDispatcher.h"
+#ifdef CARDPUTER_USB_PROBE
+#include <Diagnostics/UsbProbe.h>
+#endif
 
 ActionDispatcher::ActionDispatcher(DependencyProvider& provider)
     : provider(provider), 
       context(ContextEnum::NoVault),
-      selectedEntry(),
-      selectedField() {}
+      session(provider.getEntryService(), provider.getCategoryService()) {}
 
 void ActionDispatcher::setup() {
     provider.getUtilityController().handleLoadNvs();
+#ifdef CARDPUTER_USB_PROBE
+    UsbProbe::run(provider.getUsbService(), provider.getInput(), provider.getView());
+#else
+    // Enumerate at startup. Attachment alone never schedules a field for typing.
+    provider.getUsbService().begin();
+#endif
     provider.getUtilityController().handleWelcome();
 }
 
 void ActionDispatcher::run() {
     while (true) {
         auto action = determineActionByContext();
+        // A selector may have timed out while the dispatcher was waiting.
+        // Discard any pending action before running the next selector.
+        if (globalState.getVaultIsLocked()) continue;
         executeAction(action);
     }
 }
@@ -21,10 +32,10 @@ void ActionDispatcher::run() {
 ActionEnum ActionDispatcher::determineActionByContext() {
     auto action = ActionEnum::None;
 
-    // Vault lock state check
-    if(globalState.getVaultIsLocked()) { 
+    if (globalState.getVaultIsLocked()) {
         context = ContextEnum::NoVault;
-        provider.getUtilityController().handleInactivity();
+        const bool wasOpen = session.reset();
+        provider.getUtilityController().handleInactivity(wasOpen);
     }
 
     switch (context) {
@@ -34,7 +45,10 @@ ActionEnum ActionDispatcher::determineActionByContext() {
 
         case ContextEnum::VaultSelected:
             action = provider.getVaultController().actionVaultSelected();
-            if (action == ActionEnum::None) { context = ContextEnum::NoVault;}
+            if (action == ActionEnum::None && !globalState.getVaultIsLocked()) {
+                session.reset();
+                context = ContextEnum::NoVault;
+            }
             break;
 
         case ContextEnum::VaultLoaded:
@@ -46,7 +60,7 @@ ActionEnum ActionDispatcher::determineActionByContext() {
             break;
 
         case ContextEnum::FieldSelected:
-            action = provider.getEntryController().actionFieldSelected(selectedField);
+            action = provider.getEntryController().actionFieldSelected(session.selectedField);
             if (action == ActionEnum::None) {context = ContextEnum::EntrySelected;}
             break;
     }
@@ -58,6 +72,7 @@ void ActionDispatcher::executeAction(ActionEnum action) {
     bool confirmation;
     switch (action) {
         case ActionEnum::CreateVault:
+            session.reset();
             confirmation = provider.getVaultController().handleVaultCreation();
             if (confirmation) {
                 context = ContextEnum::VaultSelected;
@@ -65,6 +80,7 @@ void ActionDispatcher::executeAction(ActionEnum action) {
             break;
 
         case ActionEnum::OpenVault:
+            session.reset();
             confirmation = provider.getVaultController().handleVaultLoading();
             if (confirmation) {
                 context = ContextEnum::VaultSelected;
@@ -72,9 +88,9 @@ void ActionDispatcher::executeAction(ActionEnum action) {
             break;
 
         case ActionEnum::SelectEntry:
-            selectedEntry = provider.getEntryController().handleEntrySelection();
+            session.selectedEntry = provider.getEntryController().handleEntrySelection();
 
-            if (selectedEntry.empty()) {
+            if (session.selectedEntry.empty()) {
                 context = ContextEnum::VaultSelected;
             } else {
                 context = ContextEnum::EntrySelected;    
@@ -84,22 +100,25 @@ void ActionDispatcher::executeAction(ActionEnum action) {
         case ActionEnum::CreateEntry:
             confirmation = provider.getEntryController().handleEntryCreation();
             if (confirmation) {
-                provider.getVaultController().handleVaultSave();
+                saveChanges();
             }
             break;
 
         case ActionEnum::DeleteEntry:
             confirmation = provider.getEntryController().handleEntryDeletion();
             if (confirmation) {
-                provider.getVaultController().handleVaultSave();
+                saveChanges();
             }
             break;
 
         case ActionEnum::SelectField:
-            provider.getUtilityController().handleKeyboardInitialization();
-            selectedField = provider.getEntryController().handleFieldSelection(selectedEntry);
+            if (!provider.getUtilityController().handleKeyboardInitialization()) {
+                context = ContextEnum::VaultLoaded;
+                break;
+            }
+            session.selectedField = provider.getEntryController().handleFieldSelection(session.selectedEntry);
 
-            if (selectedField.empty()) {
+            if (session.selectedField.empty()) {
                 context = ContextEnum::VaultLoaded;
             } else {
                 context = ContextEnum::FieldSelected;    
@@ -107,18 +126,26 @@ void ActionDispatcher::executeAction(ActionEnum action) {
             break;
 
         case ActionEnum::UpdateField:
-            confirmation = provider.getEntryController().handleEntryUpdate(selectedEntry, selectedField);
+            confirmation = provider.getEntryController().handleEntryUpdate(session.selectedEntry, session.selectedField);
             if (confirmation) {
-                provider.getVaultController().handleVaultSave();
+                saveChanges();
             }
             break;
         
         case ActionEnum::SendToUsb:
-            provider.getUtilityController().handleUsbTyping(selectedField.getValue());
+            provider.getUtilityController().handleUsbTyping(session.selectedField.getValue());
             break;
 
         case ActionEnum::UpdateSettings:
             provider.getUtilityController().handleGeneralSettings();
             break;
     }
+}
+void ActionDispatcher::saveChanges() {
+    if (provider.getVaultController().handleVaultSave()) return;
+    // Do not keep using uncommitted edits as though they reached the card.
+    session.reset();
+    context = ContextEnum::NoVault;
+    provider.getView().topBar("Vault closed", false, false);
+    provider.getView().subMessage("Changes not saved", 2500);
 }

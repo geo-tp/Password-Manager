@@ -47,6 +47,7 @@ int HorizontalSelector::select(
                 break;
             case KEY_OK: // Select
                 return currentIndex;
+            case KEY_BACKTICK:
             case KEY_ESC_CUSTOM:
                 if (handleInactivity) {
                     return -1;

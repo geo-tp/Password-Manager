@@ -1,0 +1,32 @@
+// Exercise the actual inline comparison logic without a browser or USB.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const html = fs.readFileSync('tools/USB-Check.html', 'utf8');
+const firmware = fs.readFileSync('src/Controllers/UtilityController.cpp', 'utf8');
+const code = html.split('<script id="logic">')[1].split('</script>')[0];
+const { expected, fresh, compare, matchesEntryPattern } = vm.runInNewContext(
+  code + '\n({expected, fresh, compare, matchesEntryPattern})', {}, {timeout: 1000});
+assert.equal(expected, 'BbZzCcMm%5@#"?');
+assert(firmware.includes('const std::string sample = ' + JSON.stringify(expected) + ';'));
+const state = fresh();
+for (const ch of expected) compare(state, ch);
+assert.equal(state.marks.length,14);
+assert(state.marks.every(Boolean) && !state.extra && !state.hint);
+assert(compare(state,'\n').extra);
+assert(compare(fresh(),expected+expected).extra);
+assert.equal(compare(fresh(),expected.slice(0,5)).marks.length,5);
+const demo = compare(fresh(), 'BbZzCcMm%5"#@?');
+assert.equal(demo.marks.filter(Boolean).length,12);
+assert.match(demo.hint,/US and UK/);
+assert.match(compare(fresh(),'b').hint,/Caps Lock/);
+assert.match(compare(fresh(),'BbZzCcMm5').hint,/Shift/);
+const baseline = compare(fresh(),'bbzzccmm55@#"?');
+assert.equal(baseline.marks.filter(Boolean).length,9);
+assert(matchesEntryPattern(baseline));
+assert(!matchesEntryPattern(compare(fresh(),'bbzzccmm55@#"')));
+assert(!matchesEntryPattern(compare(fresh(),'Bbzzccmm55!#"?')));
+assert(!matchesEntryPattern(compare(baseline,'\n')));
+assert(!matchesEntryPattern(demo));
+assert(!JSON.stringify(compare(fresh(),'dummy-data')).includes('dummy-data'));
+console.log('PASS  offline checker matches firmware, partial, extra, layout, case and 9/14 pattern');

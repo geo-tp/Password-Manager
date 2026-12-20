@@ -48,7 +48,7 @@ ActionEnum VaultController::actionVaultSelected() {
     auto iconNames = IconEnumMapper::getIconNames(actionIcons);
 
     auto confirmation = false;
-    while (!confirmation) {
+    while (!confirmation && !globalState.getVaultIsLocked()) {
         auto selectedIndex = horizontalSelector.select("", labels, "", "", iconNames);
         if (selectedIndex != -1) {
             return availableActions[selectedIndex];
@@ -77,14 +77,17 @@ bool VaultController::handleVaultCreation() {
     // Get a vault name
     auto vaultName = stringPromptSelector.select("Create a new vault", "Enter the vault name", "", true, false, true);
     if (vaultName.empty()) {
+        sdService.close();
         return false; // back button hits
     }
 
     // Verify if a vault file with this name exists
     auto vaultPath = globalState.getDefaultVaultPath() + "/" + vaultName + ".vault";
-    if (sdService.isFile(vaultPath)) {
+    const bool replace = sdService.isFile(vaultPath);
+    if (replace) {
         auto confirmation = confirmationSelector.select("Vault already exists", "Erase the vault ?");
         if (!confirmation) {
+            sdService.close();
             return false;
         }
     }
@@ -94,7 +97,15 @@ bool VaultController::handleVaultCreation() {
     std::string pass2 = "";
     do {
         pass1 = stringPromptSelector.select("Vault Password", "Enter master password", "", false, true);
+        if (globalState.getVaultIsLocked()) {
+            sdService.close();
+            return false;
+        }
         pass2 = stringPromptSelector.select("Repeat Password", "Repeat master password", "", false, true);
+        if (globalState.getVaultIsLocked()) {
+            sdService.close();
+            return false;
+        }
         if (pass1 != pass2) {display.subMessage("Do not match", 2000);}
     } while (pass1 != pass2);
     
@@ -106,23 +117,18 @@ bool VaultController::handleVaultCreation() {
     auto checksum = cryptoService.generateChecksum(jsonEmpty, globalState.getChecksumSize());
     auto jsonEncrypted = cryptoService.encryptWithPassphrase(jsonEmpty, pass1, salt);
 
-    // Create VaultFile to handle data
+    if (salt.size() != globalState.getSaltSize() || checksum.size() != globalState.getChecksumSize() ||
+        jsonEmpty.empty() || jsonEncrypted.empty() || !sdService.ensureDirectory(globalState.getDefaultVaultPath())) {
+        sdService.close();
+        display.subMessage("Create failed", 2000);
+        return false;
+    }
     VaultFile vault = VaultFile(vaultPath, {});
     vault.setSalt(salt);
     vault.setChecksum(checksum);
     vault.setEncryptedData(jsonEncrypted);
+    if (!finishSave(sdService.saveVault(vaultPath, vault.getData(), replace))) return false;
     entryService.setContainerName(vaultName);
-
-    // Save to SD card
-    sdService.begin();
-    sdService.ensureDirectory(globalState.getDefaultVaultPath());
-    auto confirmation = sdService.writeBinaryFile(vaultPath, vault.getData());
-    sdService.close();
-    if (!confirmation) {
-        return false;
-    }
-    // New content in this directory, remove cached elements
-    sdService.removeCachedPath(globalState.getDefaultVaultPath());
 
     // Update state
     globalState.setLoadedVaultPassword(pass1);
@@ -143,7 +149,7 @@ bool VaultController::handleVaultSave() {
     sdService.begin();
     auto vaultData = sdService.readBinaryFile(loadedVaultPath);
     sdService.close();
-    if (vaultData.empty()) {
+    if (vaultData.size() <= globalState.getSaltSize() + globalState.getChecksumSize()) {
         display.subMessage("Failed to load vault", 2000);
         return false;
     }
@@ -165,27 +171,47 @@ bool VaultController::handleVaultSave() {
     // tranform to JSON
     auto jsonData = jsonTransformer.mergeEntriesAndCategoriesToJson(entries, categories);
 
+    if (jsonData.empty()) {
+        display.subMessage("Invalid save data", 2000);
+        return false;
+    }
+
     // Calculate data checksum
     auto checksum = cryptoService.generateChecksum(jsonData, globalState.getChecksumSize());
 
     // Encrypt data
     auto encryptedData = cryptoService.encryptWithPassphrase(jsonData, loadedVaultPassword, salt);
 
-    // Update VaultFile
-    vault.setChecksum(checksum);
-    vault.setEncryptedData(encryptedData);
-
-    // Save
-    sdService.begin();
-    auto confirmation = sdService.writeBinaryFile(loadedVaultPath, vault.getData());
-    sdService.close();
-
-    if (!confirmation) {
-        display.subMessage("Failed to save vault", 2000);
+    if (checksum.size() != globalState.getChecksumSize() || encryptedData.empty()) {
+        display.subMessage("Invalid save data", 2000);
         return false;
     }
+    vault.setChecksum(checksum);
+    vault.setEncryptedData(encryptedData);
+    if (!sdService.begin()) {
+        display.subMessage("SD card not found", 2000);
+        return false;
+    }
+    return finishSave(sdService.saveVault(loadedVaultPath, vault.getData(), true));
+}
 
-    return true;
+bool VaultController::finishSave(vault_storage::Result result) {
+    sdService.close();
+    using vault_storage::Result;
+    switch (result) {
+        case Result::Saved:
+            display.subMessage("Saved", 600);
+            return true;
+        case Result::SavedWithPrevious:
+            display.subMessage("Saved. Check .prev", 3000);
+            return true;
+        case Result::NeedsReview:
+            display.subMessage("Check .next / .prev", 3000);
+            return false;
+        default:
+            display.subMessage("Save failed", 2000);
+            return false;
+    }
 }
 
 bool VaultController::handleVaultLoading() {
@@ -204,6 +230,8 @@ bool VaultController::handleVaultLoading() {
     switch (action) {
         case ActionEnum::LoadSdVault:
             return loadSdVault();
+        default:
+            return false;
     }
 }
 
@@ -230,10 +258,15 @@ bool VaultController::loadSdVault() {
         if (sdService.isFile(currentPath)) {
             if (sdService.validateVaultFile(currentPath)) {
                 if (loadDataFromEncryptedFile(currentPath)) {
+                    sdService.close();
                     display.subMessage("Loaded successfully", 2000);
                     return true;
                 } else {
-                    display.subMessage("Invalid Password", 2000);    
+                    if (globalState.getVaultIsLocked()) {
+                        sdService.close();
+                        return false;
+                    }
+                    display.subMessage("Cannot open vault", 2000);
                 }
             } else {
                 display.subMessage("Invalid File", 2000);
@@ -249,6 +282,10 @@ bool VaultController::loadSdVault() {
         elementNames = sdService.getCachedDirectoryElements(currentPath);
         if (elementNames.empty()) {
             display.subMessage("No elements found", 2000);
+            if (currentPath == "/") {
+                sdService.close();
+                return false;
+            }
             currentPath = sdService.getParentDirectory(currentPath);
             continue;
         }
@@ -261,7 +298,7 @@ bool VaultController::loadSdVault() {
                 return false;
             }
             currentPath = sdService.getParentDirectory(currentPath);
-
+            continue;
         } else if (!currentPath.empty() && currentPath.back() != '/') {
             currentPath += "/";
         }
@@ -272,8 +309,10 @@ bool VaultController::loadSdVault() {
 
 bool VaultController::loadDataFromEncryptedFile(std::string path) {
     auto vaultBinary = sdService.readBinaryFile(path);
+    if (vaultBinary.size() <= globalState.getSaltSize() + globalState.getChecksumSize()) return false;
     VaultFile vaultFile = VaultFile(path, vaultBinary);
     auto password = stringPromptSelector.select("Open encrypted vault", "Enter master password", "", false, true, false);
+    if (globalState.getVaultIsLocked()) return false;
     display.subMessage("Loading...", 0);
     auto salt = vaultFile.getSalt();
     auto savedChecksum = vaultFile.getChecksum();

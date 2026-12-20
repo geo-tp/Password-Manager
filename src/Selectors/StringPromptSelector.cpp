@@ -1,4 +1,5 @@
 #include "StringPromptSelector.h"
+#include <Managers/InactivityManager.h>
 
 StringPromptSelector::StringPromptSelector(IView& display, IInput& input)
     : display(display), input(input) {}
@@ -14,6 +15,8 @@ std::string StringPromptSelector::select(
     bool autoDelete
 ) {
     std::string output = value;
+    if (GlobalState::getInstance().getVaultIsLocked()) return {};
+    InactivityManager idle(display);
     char key = KEY_NONE;
     size_t limit = getMaxInputLimit(maxInput);
 
@@ -21,12 +24,15 @@ std::string StringPromptSelector::select(
     display.stringPrompt(label, output, backButton, minLength);
 
     while (true) {
+        idle.update();
+        if (idle.getVaultIsLocked()) return {};
         key = input.handler();
+        if (key != KEY_NONE) idle.reset();
 
         if (key == KEY_OK && output.length() >= minLength) {
             break; // confirm if minLength
         }
-        if ((key == KEY_ARROW_LEFT || key == KEY_ESC_CUSTOM) && backButton) {
+        if (backButton && (key == KEY_ESC_CUSTOM || (isalnumOnly && (key == KEY_ARROW_LEFT || key == KEY_BACKTICK)))) {
             return ""; // return
         }
         if (key == KEY_DEL && !output.empty()) {
@@ -37,7 +43,7 @@ std::string StringPromptSelector::select(
                 output.pop_back();
             }
         }
-        else if ((isalnumOnly ? std::isalnum(key) : std::isprint(key)) && output.size() < limit) {
+        else if ((isalnumOnly ? std::isalnum(static_cast<unsigned char>(key)) : (key >= ' ' && key <= '~')) && output.size() < limit) {
             output += key;
             autoDelete = false;
         }

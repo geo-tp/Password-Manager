@@ -16,102 +16,87 @@ int VerticalSelector::select(
         bool visibleMention,
         bool handleInactivity) 
 {
-    int currentIndex = 0;
-    int lastIndex = -1;
-    int lastQuerySize = 0;
-    char key = KEY_NONE;
-    std::string searchQuery;
-    std::vector<std::string> filteredOptions = options;
+    size_t currentIndex = 0;
+    std::string query;
+    std::vector<size_t> rows;
+    std::vector<std::string> values, labels, keys;
+    bool redraw = true;
+    const auto refilter = [&] {
+        rows.clear();
+        values.clear();
+        labels.clear();
+        keys.clear();
+        const auto needle = toLowerCase(query);
+        for (size_t i = 0; i < options.size(); ++i) {
+            if (!needle.empty() && toLowerCase(options[i]).find(needle) == std::string::npos) continue;
+            // The display string is not an identifier. Carry the original
+            // index and associated labels through every search.
+            rows.push_back(i);
+            values.push_back(options[i]);
+            if (!options2.empty()) labels.push_back(i < options2.size() ? options2[i] : "");
+            if (!shortcuts.empty()) keys.push_back(i < shortcuts.size() ? shortcuts[i] : "");
+        }
+        currentIndex = 0;
+        redraw = true;
+    };
+    refilter();
     inactivityManager.reset();
-
     while (true) {
-        // Inactivity
         if (handleInactivity) {
             inactivityManager.update();
-            if (inactivityManager.getVaultIsLocked()) {return -1;}
+            if (inactivityManager.getVaultIsLocked()) return -1;
         }
-
-        // Display the current options and selection
-        if (lastIndex != currentIndex || lastQuerySize != searchQuery.size()) {
-            display.topBar(searchQuery.empty() ? title : searchQuery, subMenu, searchBar);
-            display.verticalSelection(filteredOptions, currentIndex, 4, options2, shortcuts, visibleMention);
-            lastIndex = currentIndex;
-            lastQuerySize = searchQuery.size();
+        if (redraw) {
+            display.topBar(query.empty() ? title : query, subMenu, searchBar);
+            display.verticalSelection(values, currentIndex, 4, labels, keys, visibleMention);
+            redraw = false;
         }
+        const char key = input.handler();
+        if (key == KEY_NONE) continue;
+        if (handleInactivity) inactivityManager.reset();
 
-        // Capture user input
-        key = input.handler();
-
-        if (handleInactivity && key != KEY_NONE) {
-            inactivityManager.reset();
-        }
-
-        // Verify shortcuts
-        if (!shortcuts.empty()) {
-            int shortcutIndex = checkShortcut(shortcuts, key);
-            if (shortcutIndex != -1) {
-                return shortcutIndex;
-            }
-        }
-
+        const int shortcut = checkShortcut(keys, key);
+        if (shortcut >= 0) return rows[shortcut];
         switch (key) {
             case KEY_ARROW_UP:
-                currentIndex = (currentIndex > 0) ? currentIndex - 1 : filteredOptions.size() - 1;
-                break;
             case KEY_ARROW_DOWN:
-                currentIndex = (currentIndex < filteredOptions.size() - 1) ? currentIndex + 1 : 0;
-                break;
-            case KEY_OK:
-                for (size_t i = 0; i < options.size(); ++i) {
-                    if (options[i] == filteredOptions[currentIndex]) {
-                        return i;
-                    }
+                if (!rows.empty()) {
+                    const size_t step = key == KEY_ARROW_UP ? rows.size() - 1 : 1;
+                    currentIndex = (currentIndex + step) % rows.size();
+                    redraw = true;
                 }
                 break;
+            case KEY_OK:
+                if (!rows.empty()) return rows[currentIndex];
+                break;
+            case KEY_BACKTICK:
             case KEY_ESC_CUSTOM:
-            case KEY_ARROW_LEFT: // Back
+            case KEY_ARROW_LEFT:
                 return -1;
-            case KEY_DEL: // Backspace for text search
-                if (searchBar && !searchQuery.empty()) {
-                    searchQuery.pop_back();
-                    filteredOptions = filterOptions(options, searchQuery);
-                    currentIndex = 0;
-                } else {
-                    filteredOptions = options;
+            case KEY_DEL:
+                if (searchBar && !query.empty()) {
+                    query.pop_back();
+                    refilter();
                 }
                 break;
             default:
-                if (searchBar && std::isalnum(key)) {
-                    searchQuery += key;
-                    filteredOptions = filterOptions(options, searchQuery);
-                    currentIndex = 0;
+                if (searchBar && query.size() < 128 && std::isalnum(static_cast<unsigned char>(key))) {
+                    query += key;
+                    refilter();
                 }
-                
-                break;
         }
     }
 }
 
 std::string VerticalSelector::toLowerCase(const std::string& input) {
     std::string result = input;
-    std::transform(result.begin(), result.end(), result.begin(), ::tolower);
+    std::transform(result.begin(), result.end(), result.begin(), [](unsigned char c) { return std::tolower(c); });
     return result;
-}
-
-std::vector<std::string> VerticalSelector::filterOptions(const std::vector<std::string>& options, const std::string& query) {
-    std::vector<std::string> filtered;
-    std::string lowerQuery = toLowerCase(query);
-    for (const auto& option : options) {
-        if (toLowerCase(option).find(lowerQuery) != std::string::npos) {
-            filtered.push_back(option);
-        }
-    }
-    return filtered;
 }
 
 int VerticalSelector::checkShortcut(const std::vector<std::string>& shortcuts, char key) {
     for (size_t i = 0; i < shortcuts.size(); ++i) {
-        if (!shortcuts[i].empty() && std::tolower(key) == std::tolower(shortcuts[i][0])) {
+        if (!shortcuts[i].empty() && std::tolower(static_cast<unsigned char>(key)) == std::tolower(static_cast<unsigned char>(shortcuts[i][0]))) {
             return i; // Retourne l'index du raccourci correspondant
         }
     }

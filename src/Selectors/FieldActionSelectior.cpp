@@ -7,7 +7,7 @@ ActionEnum FieldActionSelector::select(const std::string& label, const std::stri
     char key = KEY_NONE;
     inactivityManager.reset();
 
-    display.topBar(label, true, false);
+    display.topBar(label + " " + GlobalState::getInstance().getSelectedKeyboardLayout(), true, false);
     display.value(label, value);
 
     while (true) {        
@@ -24,6 +24,7 @@ ActionEnum FieldActionSelector::select(const std::string& label, const std::stri
         }
 
         switch (key) {
+            case KEY_BACKTICK:
             case KEY_ESC_CUSTOM:
             case KEY_ARROW_LEFT:
                 return ActionEnum::None;

@@ -1,4 +1,5 @@
 #include "UtilityController.h"
+#include <algorithm>
 
 UtilityController::UtilityController(IView& display,
                                      IInput& input,
@@ -32,45 +33,73 @@ void UtilityController::handleWelcome() {
     display.setBrightness(brightness);
 }
 
-bool UtilityController::handleUsbTyping(std::string sendString) {
-    ledService.showLed();
-    display.subMessage("Send to USB", 0);
-    usbService.sendString(sendString);
-    ledService.clearLed();
+bool UtilityController::handleUsbTyping(const std::string& text) {
+    if (!usbService.begin()) {
+        display.subMessage("USB start failed", 1800);
+        return false;
+    }
+    display.subMessage("Sending over USB", 0);
+    const auto result = usbService.sendString(text);
+    switch (result) {
+        case UsbService::Result::Sent:
+            display.subMessage("USB reports sent", 700);
+            return true;
+        case UsbService::Result::NotReady: {
+            display.subMessage("Checking USB", 0);
+            // Never carry a send across a host change. Even a successful
+            // recovery requires the user to focus the target and send again.
+            using Link = UsbService::Link;
+            switch (usbService.retryConnection()) {
+                case Link::Ready:     display.subMessage("USB ready - retry", 1800); break;
+                case Link::Suspended: display.subMessage("USB paused", 1800); break;
+                case Link::Busy:      display.subMessage("USB busy - retry", 1800); break;
+                case Link::NoHost:    display.subMessage("USB host not ready", 1800); break;
+                case Link::Failed:    display.subMessage("USB retry failed", 1800); break;
+            }
+            break;
+        }
+        case UsbService::Result::Unsupported:
+            display.subMessage("Unsupported character", 1800);
+            break;
+        case UsbService::Result::Interrupted:
+            display.subMessage("Stopped - check field", 2000);
+            break;
+        case UsbService::Result::Empty:
+            display.subMessage("Empty field", 1200);
+            break;
+    }
+    return false;
+}
+
+bool UtilityController::chooseKeyboardLayout() {
+    auto layouts = KeyboardLayoutMapper::getAllLayoutNames();
+    const auto& current = globalState.getSelectedKeyboardLayout();
+    const auto first = std::find(layouts.begin(), layouts.end(),
+                                 current.empty() ? "English (US)" : current);
+    if (first != layouts.end()) std::rotate(layouts.begin(), first, layouts.end());
+    const int choice = horizontalSelector.select("USB keyboard", layouts,
+                                                  "Match host layout", "OK to select");
+    if (choice < 0 || static_cast<size_t>(choice) >= layouts.size()) return false;
+    const auto& name = layouts[choice];
+    usbService.setLayout(KeyboardLayoutMapper::toLayout(name));
+    globalState.setSelectedKeyboardLayout(name);
+    nvsService.saveString(globalState.getNvsKeyboardLayout(), name);
     return true;
 }
 
 bool UtilityController::handleKeyboardInitialization() {
-    auto selectedKeyboardLayout = globalState.getSelectedKeyboardLayout();
-    const uint8_t* finalLayout = KeyboardLayoutMapper::toLayout(selectedKeyboardLayout);
-    auto nvsKeyboardLayoutField = globalState.getNvsKeyboardLayout();
-    int selectedIndex;
-
-    if (selectedKeyboardLayout.empty()) {
-        selectedKeyboardLayout = nvsService.getString(nvsKeyboardLayoutField);
-    }
-
-    if (selectedKeyboardLayout.empty()) {
-        auto layouts = KeyboardLayoutMapper::getAllLayoutNames();
-        selectedIndex = horizontalSelector.select("Choose Keyboard", layouts, "Region Layout", "Press OK to select");
-        if (selectedIndex == -1) {
-            return false;
-        }
-        selectedKeyboardLayout = layouts[selectedIndex];
-        nvsService.saveString(nvsKeyboardLayoutField, selectedKeyboardLayout);
-        globalState.setSelectedKeyboardLayout(selectedKeyboardLayout);
-        finalLayout = KeyboardLayoutMapper::toLayout(selectedKeyboardLayout);
-    }
-    usbService.setLayout(finalLayout);
-    usbService.begin();
-    return true;
+    return !globalState.getSelectedKeyboardLayout().empty() || chooseKeyboardLayout();
 }
 
 void UtilityController::handleLoadNvs() {
-    // Keyboard layout
-    std::string savedLayout = nvsService.getString(globalState.getNvsKeyboardLayout());
-    if (!savedLayout.empty()) {
+    const auto savedLayout = nvsService.getString(globalState.getNvsKeyboardLayout());
+    if (KeyboardLayoutMapper::layoutMap.count(savedLayout)) {
         globalState.setSelectedKeyboardLayout(savedLayout);
+        usbService.setLayout(KeyboardLayoutMapper::toLayout(savedLayout));
+    } else {
+        // The user must choose a host layout before the first send.
+        globalState.setSelectedKeyboardLayout("");
+        usbService.setLayout(nullptr);
     }
 
     // Brightness
@@ -104,20 +133,21 @@ bool UtilityController::handleGeneralSettings() {
     std::vector<std::string> timeLabels = timeTransformer.getAllTimeLabels();
     std::vector<uint32_t> timeValues = timeTransformer.getAllTimeValues();
     std::vector<std::string> brightnessValues = {"20", "60", "100", "140", "160", "200", "240"};
-    std::vector<std::string> settingLabels = {" Keyboard ", "Brightness", "Screen off", "Vault lock"};
-    
-    auto layouts = KeyboardLayoutMapper::getAllLayoutNames();
-    auto selectedLayout = globalState.getSelectedKeyboardLayout().empty() ? layouts[2] : globalState.getSelectedKeyboardLayout();
+    const std::vector<std::string> settingLabels = {"Keyboard", "USB test", "Brightness", "Screen off", "Vault lock"};
+    auto selectedLayout = globalState.getSelectedKeyboardLayout();
+    if (selectedLayout.empty()) selectedLayout = "Choose...";
     auto selectedScreenOffTime = timeTransformer.toLabel(globalState.getInactivityScreenTimeout());
     auto selectedLockCloseTime = timeTransformer.toLabel(globalState.getInactivityLockTimeout());
     std::vector<std::string> settings = {
         selectedLayout,
+        "Type sample",
         std::to_string(globalState.getSelectedScreenBrightness()),
         selectedScreenOffTime, 
-        selectedLockCloseTime + " " // hack to prevent same values
+        selectedLockCloseTime
     };
 
     while (true) {
+        if (globalState.getVaultIsLocked()) return false;
         auto verticalIndex = verticalSelector.select("Settings", settings, true, false, settingLabels, {});
         size_t selectedIndex;
         if (verticalIndex == -1) {
@@ -126,12 +156,15 @@ bool UtilityController::handleGeneralSettings() {
 
         auto selectedSetting =  settingLabels[verticalIndex];
 
-        if (selectedSetting == " Keyboard ") {
-            selectedIndex = horizontalSelector.select("Choose Keyboard", layouts, "Region Layout", "Press OK to select", {}, false);
-            globalState.setSelectedKeyboardLayout(layouts[selectedIndex]);
-            nvsService.saveString(globalState.getNvsKeyboardLayout(), layouts[selectedIndex]);
-            settings[verticalIndex] = layouts[selectedIndex];
-
+        if (selectedSetting == "Keyboard") {
+            if (chooseKeyboardLayout()) settings[0] = globalState.getSelectedKeyboardLayout();
+        } else if (selectedSetting == "USB test") {
+            if (!handleKeyboardInitialization()) continue;
+            settings[0] = globalState.getSelectedKeyboardLayout();
+            const std::string sample = "BbZzCcMm%5@#\"?";
+            if (confirmationSelector.select(settings[0], "OK types " + sample)) {
+                handleUsbTyping(sample);
+            }
         } else if (selectedSetting == "Brightness") {
             selectedIndex = horizontalSelector.select("Screen Brightness", brightnessValues, "Choose brightness", "Press OK to select", {}, false);
             uint8_t brightness = std::stoi(brightnessValues[selectedIndex]);
@@ -144,27 +177,24 @@ bool UtilityController::handleGeneralSettings() {
             selectedIndex = horizontalSelector.select("Screen Off", timeLabels, "Turn off inactivity", "Press OK to select", {}, false);
             globalState.setInactivityScreenTimeout(timeValues[selectedIndex]);
             nvsService.saveString(globalState.getNvsInactivityScreenTimeout(), timeLabels[selectedIndex]);
-            settings[verticalIndex] = timeLabels[selectedIndex] + "  "; // hack to avoid same values in the vector
+            settings[verticalIndex] = timeLabels[selectedIndex];
 
         } else if (selectedSetting == "Vault lock") {
             selectedIndex = horizontalSelector.select("Vault Lock", timeLabels, "Lock vault inactivity", "Press OK to select", {}, false);
             globalState.setInactivityLockTimeout(timeValues[selectedIndex]);
             nvsService.saveString(globalState.getNvsInactivityLockTimeout(), timeLabels[selectedIndex]);
-            settings[verticalIndex] = timeLabels[selectedIndex] + " ";
+            settings[verticalIndex] = timeLabels[selectedIndex];
         }
     }
 }
 
-void UtilityController::handleInactivity() {
+void UtilityController::handleInactivity(bool wasOpen) {
+    // Replace the last screen before waiting for a wake gesture.
+    display.topBar("Inactivity", false, false);
+    display.subMessage(wasOpen ? "Vault locked" : "Press any key", 0);
     ledService.showLed();
     input.waitPress();
     ledService.clearLed();
     display.setBrightness(globalState.getSelectedScreenBrightness());
-    if (!globalState.getLoadedVaultPath().empty()) {
-        display.topBar("Inactivity", false, false);
-        display.subMessage("Vault has been locked", 3000);
-        globalState.setLoadedVaultPath("");
-        globalState.setLoadedVaultPassword("");
-        globalState.setVaultIsLocked(false);
-    }
+    globalState.setVaultIsLocked(false);
 }
