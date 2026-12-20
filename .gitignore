@@ -2,3 +2,7 @@
 .vscode/
 .DS_Store
 *.vault
+*.vault.next
+*.vault.prev
+*.vault.bak
+*.vault.tmp

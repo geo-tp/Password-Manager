@@ -17,7 +17,7 @@ fi
 "${CXX:-c++}" -std=c++17 -funsigned-char -O0 -g0 \
   -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer \
   -DARDUINO_USB_MODE=0 -Itests/host/fakes -Ilib/USBHIDKeyboard -Isrc -Itest \
-  -I"$m5" -I"$json" "$m5/utility/Keyboard/Keyboard.cpp" tests/host/regression.cpp \
+  -I"$m5" -I"$json" "$m5/utility/Keyboard/Keyboard.cpp" tests/host/regression.cpp tests/host/storage.cpp \
   lib/USBHIDKeyboard/USBHIDKeyboard.cpp lib/USBHIDKeyboard/KeyboardLayout_*.cpp \
   src/Inputs/CardputerInput.cpp src/Selectors/*.cpp src/Services/UsbService.cpp \
   src/Repositories/EntryRepository.cpp src/Services/EntryService.cpp src/Repositories/CategoryRepository.cpp src/Services/CategoryService.cpp \

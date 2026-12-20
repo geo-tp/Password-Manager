@@ -43,6 +43,7 @@ public:
 private:
     bool loadDataFromEncryptedFile(std::string path);
     bool loadSdVault();
+    bool finishSave(vault_storage::Result result);
 
     IView& display;
     IInput& input;

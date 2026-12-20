@@ -300,9 +300,12 @@ static void checkUi(UsbService& usb) {
     std::cout << "PASS  saved layout, live switch, sample confirmation, cancel and offline send\n";
 }
 
+void checkStorage();
+
 int main() {
     UsbService usb;
     checkKeys();
     checkUsb(usb);
     checkUi(usb);
+    checkStorage();
 }

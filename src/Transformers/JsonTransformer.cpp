@@ -140,8 +140,9 @@ std::string JsonTransformer::mergeEntriesAndCategoriesToJson(const std::vector<E
         entryObj["expiresAt"] = static_cast<long>(entry.getExpiresAt());
     }
 
+    if (doc.overflowed()) return {};
     std::string jsonContent;
-    serializeJson(doc, jsonContent);
-
+    const size_t required = measureJson(doc);
+    if (serializeJson(doc, jsonContent) != required || jsonContent.size() != required) return {};
     return jsonContent;
 }

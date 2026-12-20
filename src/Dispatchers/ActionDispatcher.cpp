@@ -93,14 +93,14 @@ void ActionDispatcher::executeAction(ActionEnum action) {
         case ActionEnum::CreateEntry:
             confirmation = provider.getEntryController().handleEntryCreation();
             if (confirmation) {
-                provider.getVaultController().handleVaultSave();
+                saveChanges();
             }
             break;
 
         case ActionEnum::DeleteEntry:
             confirmation = provider.getEntryController().handleEntryDeletion();
             if (confirmation) {
-                provider.getVaultController().handleVaultSave();
+                saveChanges();
             }
             break;
 
@@ -121,7 +121,7 @@ void ActionDispatcher::executeAction(ActionEnum action) {
         case ActionEnum::UpdateField:
             confirmation = provider.getEntryController().handleEntryUpdate(session.selectedEntry, session.selectedField);
             if (confirmation) {
-                provider.getVaultController().handleVaultSave();
+                saveChanges();
             }
             break;
         
@@ -133,4 +133,12 @@ void ActionDispatcher::executeAction(ActionEnum action) {
             provider.getUtilityController().handleGeneralSettings();
             break;
     }
+}
+void ActionDispatcher::saveChanges() {
+    if (provider.getVaultController().handleVaultSave()) return;
+    // Do not keep using uncommitted edits as though they reached the card.
+    session.reset();
+    context = ContextEnum::NoVault;
+    provider.getView().topBar("Vault closed", false, false);
+    provider.getView().subMessage("Changes not saved", 2500);
 }

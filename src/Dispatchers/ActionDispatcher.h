@@ -25,6 +25,7 @@ private:
     // Méthodes privées
     ActionEnum determineActionByContext();
     void executeAction(ActionEnum action);
+    void saveChanges();
 
     GlobalState& globalState = GlobalState::getInstance();
 };
