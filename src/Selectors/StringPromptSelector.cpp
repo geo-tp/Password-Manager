@@ -14,9 +14,20 @@ std::string StringPromptSelector::select(
     size_t minLength, 
     bool autoDelete
 ) {
+    return run(title, label, value, backButton, maxInput, isalnumOnly, minLength, autoDelete, false);
+}
+
+std::string StringPromptSelector::secret(const std::string& title, const std::string& label,
+                                         const std::string& initial, bool suggested) {
+    return run(title, label, initial, false, true, false, 3, suggested, true);
+}
+
+std::string StringPromptSelector::run(const std::string& title, const std::string& label,
+    const std::string& value, bool backButton, bool maxInput, bool isalnumOnly,
+    size_t minLength, bool autoDelete, bool masked) {
     if (globalState.getVaultIsLocked()) return {};
     InactivityManager idle(display);
-    LineEditor line(value, autoDelete);
+    LineEditor line(value, autoDelete, masked);
     const size_t limit = getMaxInputLimit(maxInput);
     display.topBar(title, false, false);
     display.stringPrompt(label, backButton);

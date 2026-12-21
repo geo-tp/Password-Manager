@@ -46,8 +46,10 @@ esp_err_t arduino_usb_event_handler_register_with(esp_event_base_t, int32_t, esp
 
 struct Sequence : IInput {
     std::string input;
+    uint32_t tick = 0;
     char handler() override {
         assert(!input.empty()); // no hangs on incorrect control flow
+        fakeMillis += tick;
         const char key = input.front();
         input.erase(input.begin());
         return key;
@@ -409,7 +411,10 @@ static void checkUi(UsbService& usb, const std::string& typed) {
     assert(row==1);
     Field pass("Pass","ac1");
     input.input = std::string(2,L) + 'b' + KEY_OK;
+    view.editorFrames.clear();
     assert(controller.handleEntryUpdate(row,selected,pass));
+    for (const auto& frame : view.editorFrames) assert(frame.find_first_not_of('*') == std::string::npos);
+    assert(view.editorFrames.back() == "****");
     assert(pass.getValue()=="abc1" && selected.getPassword()=="abc1");
     JsonTransformer roundTrip;
     const auto saved = roundTrip.mergeEntriesAndCategoriesToJson(duplicateService.getAllEntries(),{});
@@ -457,14 +462,59 @@ static void checkUi(UsbService& usb, const std::string& typed) {
     assert(repo.getAllEntries().size()==1 && repo.getAllEntries()[0].getPassword()=="B");
     std::cout << "PASS  text and JSON round trip, search, duplicate rows, empty selection and field actions\n";
 
+    view.editorFrames.clear();
+    input.input = std::string("acde") + L + L + L + "b\n";
+    assert(prompt.secret("Test", "Synthetic") == "abcde");
+    assert(view.editorFrames.back() == "*****");
+    for (const auto& frame : view.editorFrames) assert(frame.find_first_not_of('*') == std::string::npos);
+    view.displayedValues.clear();
+    input.input = "\n";
+    assert(actions.select("Pass",dummy) == ActionEnum::SendToUsb);
+    assert(view.displayedValues.size()==1 && view.displayedValues[0] != dummy);
+    const auto covered = view.displayedValues.front();
+    view.displayedValues.clear();
+    input.input = "vv,";
+    assert(actions.select("Pass",dummy) == ActionEnum::None);
+    assert(view.displayedValues == std::vector<std::string>({covered,dummy,covered}));
+    view.displayedValues.clear();
+    fakeMillis = UINT32_MAX - 3200;
+    input.tick = 2500;
+    input.input = std::string("v") + KEY_NONE + KEY_NONE + 'v' + 'm';
+    assert(actions.select("Pass",dummy) == ActionEnum::UpdateField);
+    assert(view.displayedValues == std::vector<std::string>({covered,dummy,covered,dummy,covered}));
+    input.tick = 0;
+    assert(reports.empty());
+    std::cout << "PASS  secret editor masking, explicit reveal, hide on exit, five-second timeout across timer wrap\n";
+
+    const auto brightness = state.getSelectedScreenBrightness();
+    nvs.saveString(state.getNvsScreenBrightness(), "invalid");
+    utility.handleLoadNvs();
+    assert(brightness == state.getSelectedScreenBrightness());
+    for (int i=3; i<=5; ++i) {
+        input.input = std::string(i, '.') + KEY_OK + '/' + KEY_ESC_CUSTOM + ',';
+        utility.handleGeneralSettings();
+        assert(input.input.empty() && nvs.getString(state.getNvsScreenBrightness()) == "invalid");
+        assert(nvs.getString(state.getNvsInactivityScreenTimeout()).empty());
+        assert(nvs.getString(state.getNvsInactivityLockTimeout()).empty());
+    }
+    nvs.remove(state.getNvsScreenBrightness());
+    std::cout << "PASS  cancelled settings leave preferences unchanged, invalid saved brightness ignored\n";
+
     const auto timeout = state.getInactivityLockTimeout();
     state.setInactivityLockTimeout(0);
     input.input = KEY_OK;
     assert(prompt.select("Edit", "Demo", dummy, false, true).empty());
     assert(state.getVaultIsLocked() && input.input.size() == 1);
     timer.reset();
+    assert(state.getVaultIsLocked() && !utility.handleUsbTyping(dummy));
+    assert(actions.select("Pass",dummy) == ActionEnum::None);
+    assert(horizontal.select("Locked", {"x"}) == -1 && vertical.select("Locked", {"x"}) == -1);
+    assert(input.input.size() == 1 && reports.empty());
+    state.setVaultIsLocked(false); // simulate completed wake
+    timer.reset();
     assert(!confirm.select("Confirm", "Demo"));
     assert(state.getVaultIsLocked() && input.input.size() == 1 && reports.empty());
+    state.setVaultIsLocked(false);
     timer.reset();
     state.setInactivityLockTimeout(timeout);
     input.input.clear();
@@ -571,6 +621,45 @@ static void checkUi(UsbService& usb, const std::string& typed) {
     std::cout << "PASS  saved layout, live switch, sample confirmation, cancel and offline send\n";
 }
 
+static void checkVaultDocuments() {
+    JsonTransformer parser;
+    std::vector<Entry> entries = {Entry("original", "temp", "fixture", "")};
+    std::vector<Category> groups = {Category(7,"old")};
+    const std::string minimal = R"({"serviceName":"local","username":"demo","password":"ab%"})";
+    const auto valid = std::string("{\"entries\":[") + minimal + "],\"categories\":[]}";
+    for (size_t n=0; n<valid.size(); ++n) {
+        assert(!parser.parseVault(valid.substr(0,n),entries,groups));
+        assert(entries.size()==1 && groups.size()==1);
+    }
+    const std::vector<std::string> invalid = {
+        "{}", valid+"{}", valid+"!", R"({"entries":{},"categories":[]})",
+        R"({"entries":[],"categories":[null]})", R"({"entries":[null],"categories":[]})",
+        R"({"entries":[{"username":"u","password":false,"serviceName":"x"}],"categories":[]})",
+        R"({"entries":[{"username":"u","password":"p\u0000b","serviceName":"x"}],"categories":[]})",
+        R"({"entries":[{"username":"u","password":"p","serviceName":"x","notes":[{}]}],"categories":[]})",
+        "{\"entries\":[" + minimal + "],\"categories\":[{\"name\":false,\"index\":0}]}",
+        "{\"entries\":[" + minimal + ",{}],\"categories\":[]}"
+    };
+    for (const auto& doc : invalid) {
+        assert(!parser.parseVault(doc,entries,groups));
+        assert(entries.size()==1 && entries[0].getServiceName()=="original");
+        assert(groups.size()==1 && groups[0].getIndex()==7);
+    }
+    assert(parser.parseVault(valid+"\r\n",entries,groups));
+    assert(groups.empty() && entries.size()==1 && entries[0].getNotes().empty());
+    assert(entries[0].getPassword()=="ab%" && entries[0].getLink().empty());
+    const auto maximum = GlobalState::getInstance().getMaxSavedPasswordCount();
+    std::vector<Entry> many(maximum,Entry("Demo","User",std::string(128,'%'),"note"));
+    many[0].setUpdatedAt(12345);
+    auto big = parser.mergeEntriesAndCategoriesToJson(many,{Category(4,"group")});
+    assert(parser.parseVault(big,entries,groups) && entries.size()==maximum);
+    assert(entries[0].getUpdatedAt()==12345);
+    assert(entries.back().getPassword()==std::string(128,'%') && groups.at(0).getName()=="group");
+    assert(parser.parseVault(parser.emptyJsonStructure(),entries,groups));
+    assert(entries.empty() && groups.empty());
+    std::cout << "PASS  transactional vault parsing, every truncated prefix, invalid rows, missing optional fields, 100 entries on host\n";
+}
+
 void checkStorage();
 
 int main() {
@@ -581,5 +670,6 @@ int main() {
     const auto typed = checkKeys();
     checkUsb(usb);
     checkUi(usb, typed);
+    checkVaultDocuments();
     checkStorage();
 }

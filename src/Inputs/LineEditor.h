@@ -9,8 +9,8 @@
 // the end of the string. Skip UTF-8 continuation bytes in existing values.
 class LineEditor {
 public:
-    explicit LineEditor(const std::string& initial = "", bool clearSuggestion = false)
-        : value(initial), cursor(initial.size()), suggestion(clearSuggestion && !initial.empty()) {}
+    explicit LineEditor(const std::string& initial = "", bool clearSuggestion = false, bool masked = false)
+        : value(initial), cursor(initial.size()), suggestion(clearSuggestion && !initial.empty()), masked(masked) {}
 
     const std::string& text() const { return value; }
     size_t position() const { return cursor; }
@@ -57,7 +57,7 @@ public:
         while (end < value.size() && out.count < Window::width) {
             if (end < cursor) ++out.column;
             const char c = value[end];
-            out.cells[out.count++] = c >= ' ' && c <= '~' ? c : '?';
+            out.cells[out.count++] = masked ? '*' : (c >= ' ' && c <= '~' ? c : '?');
             end = next(end);
         }
         out.right = end < value.size();
@@ -68,6 +68,7 @@ private:
     std::string value;
     size_t cursor;
     bool suggestion;
+    bool masked;
 
     bool continuation(size_t pos) const {
         return (static_cast<unsigned char>(value[pos]) & 0xc0) == 0x80;

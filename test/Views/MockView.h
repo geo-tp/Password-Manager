@@ -54,6 +54,7 @@ public:
 
     void value(std::string label, std::string val) override {
         valueCalled = true;
+        displayedValues.push_back(val);
     }
 
     void subMessage(std::string message, int delayMs) override {
@@ -66,6 +67,7 @@ public:
     }
 
     size_t caret = 0;
+    std::vector<std::string> displayedValues, editorFrames;
     void searchPrompt(const std::string& title, const LineEditor& line, bool submenu) override {
         topBar(line.text().empty() ? title : line.text(), submenu, true);
         caret = line.position();
@@ -77,6 +79,8 @@ public:
 
     void editLine(const LineEditor& line, size_t minLength) override {
         caret = line.position();
+        const auto w = line.window();
+        editorFrames.emplace_back(w.cells, w.count);
     }
 
     void debug(const std::string& message) override {

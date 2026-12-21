@@ -14,7 +14,9 @@ sh tests/host/run.sh
 node tests/host/usb-check.test.cjs
 ```
 
-The [workflow](../.github/workflows/checks.yml) compiles and tests only. It has no release or device-write step. Check the Actions tab in the fork before relying on automated results. Only claim a pass after checking a completed run for the exact commit.
+For the independent host executable, use the Mbed TLS 2.28.10 checkout pinned in the [workflow](../.github/workflows/checks.yml). Build its library with `make -C "$MBEDTLS_ROOT/library" -j 2 libmbedcrypto.a`. Export `MBEDTLS_ROOT` as the absolute checkout path and run `CXX=clang++ sh tests/host/vault-roundtrip.sh`. This exercises the actual application vault service using disposable records in memory. It uses the host OS random source and has no access to a physical card.
+
+The workflow compiles and tests only. It has no release or device-write step. Check the Actions tab in the fork before relying on automated results. Only claim a pass after checking a completed run for the exact commit.
 
 See the [K132 candidate review](K132-REVIEW.md) for the local build results and open device checks.
 

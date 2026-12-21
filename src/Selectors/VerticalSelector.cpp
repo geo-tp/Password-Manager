@@ -16,6 +16,7 @@ int VerticalSelector::select(
         bool visibleMention,
         bool handleInactivity) 
 {
+    if (globalState.getVaultIsLocked()) return -1;
     size_t currentIndex = 0;
     LineEditor query;
     std::vector<size_t> rows;

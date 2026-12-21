@@ -89,7 +89,7 @@ bool EntryController::handleEntryCreation() {
     auto username = stringPromptSelector.select("Username or Email", "Enter username", lastUsername, false, true, false, 3, true);
     if (globalState.getVaultIsLocked()) return false;
     display.subMessage("Loading...", 300); // avoid rendering too fast after OK input
-    auto password = stringPromptSelector.select("Account Password", "Enter password", randomPassword, false, true, false, 3, true);
+    auto password = stringPromptSelector.secret("Account Password", "Enter password", randomPassword, true);
     if (globalState.getVaultIsLocked()) return false;
     auto notes = stringPromptSelector.select("Notes (Optional)", "Enter notes (OK to pass)", "", false, true, false, 0);
     if (globalState.getVaultIsLocked()) return false;
@@ -103,7 +103,9 @@ bool EntryController::handleEntryCreation() {
 }
 
 bool EntryController::handleEntryUpdate(size_t row, Entry& entry, Field& field) {
-    auto value = stringPromptSelector.select(field.getLabel(), "Modify the value", field.getValue(), false, true);
+    auto value = field.getLabel() == "Pass"
+        ? stringPromptSelector.secret(field.getLabel(), "Modify the value", field.getValue())
+        : stringPromptSelector.select(field.getLabel(), "Modify the value", field.getValue(), false, true);
     if (globalState.getVaultIsLocked()) return false;
     if (value == field.getValue()) {
         return false;

@@ -34,7 +34,7 @@ void CardputerView::welcome(uint8_t defaultBrightness) {
 #ifdef CARDPUTER_USB_PROBE
     Display->print("USB probe");
 #else
-    Display->print("1.1-beta2");
+    Display->print("1.1-beta2-r2");
 #endif
     Display->setCursor(126, 92);
     Display->print("Base by geo-tp");

@@ -1,6 +1,18 @@
-# Testing 1.1-beta2 on an original K132
+# Testing 1.1-beta2-r2 on an original K132
 
 Record the build hash and launcher version. Use a spare microSD card and disposable text. Keep the previous working image and a private backup.
+
+## Check privacy and recovery
+
+1. With USB disconnected, open Settings. Select **Vault lock**, move to a different choice, press G0 and confirm the old setting remains. Then deliberately set a 30-second lock for this test. Restore your preferred setting afterwards.
+2. Create two disposable vaults with distinct names on a spare card. Watch for asterisks during master password entry, confirmation, opening and account password editing. Never use a real secret.
+3. Put two identical dummy entries in the first vault. Open **Pass**. It should start hidden. Press **v**, wait five seconds and check that it hides again. Press **v** twice to check manual hiding. Back out and reopen the field. It should be hidden.
+4. Edit the second entry's note and save. Close and reopen the vault. Verify only the second note changed. Open the empty vault and check that it has no previous entries.
+5. In the first vault, start another edit and let the lock expire. Wake the screen. Confirm that the field has disappeared, reopening requires the master password, and the pending edit was discarded.
+6. Check a disposable copy on a separate already-full test card if available. Confirm a failed save closes the session and preserves the previous data. Stop and keep all files if recovery siblings appear. Do not intentionally pull power or remove a card during a write.
+7. Use the [USB checklist](RELEASE.md#3-run-the-bench-tests) separately. Record the host, keyboard layout, score out of 14 and whether any text appeared on connect, cancel or reconnect. Record battery-first behavior separately.
+
+Report only pass, fail or untested for each check. Keep all files and passwords private.
 
 ## Check the editor
 

@@ -71,7 +71,7 @@ public:
     uint8_t getSdCardMISOPin() const { return sdCardMISOPin; }
     uint8_t getSdCardMOSIPin() const { return sdCardMOSIPin; }
     size_t getFileCountLimit() const { return fileCountLimit; }
-    size_t getFileCacheLimit() const { return fileCountLimit; }
+    size_t getFileCacheLimit() const { return fileCacheLimit; }
 
     // Mutateurs pour les configurations de périphériques
     void setSdCardCSPin(uint8_t pin) { sdCardCSPin = pin; }
@@ -79,7 +79,7 @@ public:
     void setSdCardMISOPin(uint8_t pin) { sdCardMISOPin = pin; }
     void setSdCardMOSIPin(uint8_t pin) { sdCardMOSIPin = pin; }
     void setFileCountLimit(size_t limit) { fileCountLimit = limit; }
-    void setFileCacheLimit(size_t limit) { fileCountLimit = limit; }
+    void setFileCacheLimit(size_t limit) { fileCacheLimit = limit; }
 
     // Accesseurs pour les limites de saisies utilisateur
     size_t getMaxInputCharCount() const { return maxInputCharCount; }

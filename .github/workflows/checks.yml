@@ -47,3 +47,13 @@ jobs:
             echo "::error title=Host regression failure::${detail:0:500}"
             exit "$status"
           }
+      - name: Exercise two disposable vaults with host Mbed TLS
+        env:
+          CXX: clang++
+          MBEDTLS_ROOT: ${{ runner.temp }}/mbedtls-host
+        run: |
+          git init -q "$MBEDTLS_ROOT"
+          git -C "$MBEDTLS_ROOT" fetch --depth 1 https://github.com/Mbed-TLS/mbedtls.git 2fc8413bfcb51354c8e679141b17b3f1a5942561
+          git -C "$MBEDTLS_ROOT" checkout --detach FETCH_HEAD
+          make -C "$MBEDTLS_ROOT/library" -j 2 libmbedcrypto.a
+          sh tests/host/vault-roundtrip.sh

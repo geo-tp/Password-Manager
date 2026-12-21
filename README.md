@@ -40,7 +40,11 @@ Three reports gave us specific characters to test. Thanks to [allyourbass](https
 
 A previous version may already have saved a different character. **Check old entries yourself.** The app cannot tell whether a stored `5` was intentional. It leaves existing values unchanged.
 
-## Editing in 1.1-beta2 (test build)
+## Editing and privacy in 1.1-beta2-r2 (test build)
+
+Master and account password prompts show asterisks. On the saved **Pass** detail screen, press **v** to reveal the password for up to five seconds. Press **v** again to hide it sooner. **OK** still sends the selected value, even when it is hidden. Check the active host window first. Usernames and notes remain visible.
+
+Use disposable data only. The inherited vault format remains unchanged. See the [security policy](SECURITY.md) for limitations and reporting guidance.
 
 In text fields and search, hold **Fn** and tap **Left** (`,`) or **Right** (`/`). Hold the combination to keep moving. The caret stays visible as long lines scroll. Release Fn to insert text at the caret. In fields that allow punctuation, comma and slash still type normally.
 
@@ -48,7 +52,7 @@ In text fields and search, hold **Fn** and tap **Left** (`,`) or **Right** (`/`)
 
 Try **Settings → Editor test** without a vault or USB connection. Starting at the end of `Cardpter`, hold Fn and tap Left three times. Release Fn, type `u` and press **OK**. You should see **Correct!** for `Cardputer`. G0 cancels the exercise.
 
-This candidate also fixes edits to identical entries in filtered lists. [Hardware checks](docs/TESTING.md) are pending. The public 1.1-beta1 download does not include these changes.
+This candidate also fixes edits to identical entries in filtered lists. The owner verified the caret on the previous K132 build. [Hardware checks for this revision](docs/TESTING.md) are pending. The public 1.1-beta1 download does not include these changes.
 
 ## Try the beta on an original K132
 

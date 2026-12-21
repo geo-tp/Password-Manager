@@ -15,6 +15,7 @@ struct MemoryCard {
     std::map<std::string, Bytes> files;
     bool shortWrite = false, corrupt = false, shortRead = false, noOpen = false;
     bool noRead = false, failCleanup = false;
+    size_t capacity = SIZE_MAX;
     unsigned renames = 0;
     std::set<unsigned> failRenames;
     struct File {
@@ -25,6 +26,7 @@ struct MemoryCard {
         size_t size() const { return bytes->size(); }
         size_t write(const uint8_t* data, size_t n) {
             if (card.shortWrite) --n;
+            n = std::min(n,card.capacity);
             bytes->assign(data, data + n);
             return n;
         }
@@ -86,6 +88,33 @@ void checkStorage() {
         const auto before = fs.files;
         assert(save(fs, path, fresh, true) == Result::NeedsReview && fs.files == before);
     }
+    for (size_t capacity=0; capacity<fresh.size(); ++capacity) {
+        MemoryCard fs = base;
+        fs.capacity = capacity;
+        assert(save(fs,path,fresh,true)==Result::Failed && fs.files==base.files);
+        fs.failCleanup = true;
+        assert(save(fs,path,fresh,true)==Result::NeedsReview);
+        assert(fs.files.at(path)==old && fs.files.at(next).size()==capacity);
+        const auto snapshot = fs.files;
+        fs.capacity = SIZE_MAX;
+        fs.failCleanup = false;
+        assert(save(fs,path,fresh,true)==Result::NeedsReview && fs.files==snapshot);
+    }
+    // Durable directory states at each rename boundary, independent of RAM.
+    for (int step=0; step<=3; ++step) {
+        MemoryCard reboot;
+        if (step<=1) reboot.files[path]=old;
+        else reboot.files[prev]=old;
+        if (step==0) reboot.files[next]=Bytes(8,0x24);
+        else if (step<3) reboot.files[next]=fresh;
+        else reboot.files[path]=fresh;
+        const auto snapshot = reboot.files;
+        for (bool replace : {false,true}) {
+            assert(save(reboot,path,fresh,replace)==Result::NeedsReview);
+            assert(reboot.files==snapshot);
+        }
+    }
+    std::cout << "PASS  769 full-card write cutoffs, failed cleanup and four simulated restart states\n";
     MemoryCard recovery = base;
     recovery.failRenames = {2, 3};
     assert(save(recovery, path, fresh, true) == Result::NeedsReview);
