@@ -6,7 +6,7 @@ An offline password manager for the [original M5Stack Cardputer K132](https://do
 
 [Releases](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/releases) · [1.1.0 release notes](docs/1.1.0.md) · [Offline typing check](tools/USB-Check.html) · [Build instructions](#build-from-source)
 
-> Use disposable credentials only. See [security and support](SECURITY.md).
+> In-Depth Security testing required. See [security and support](SECURITY.md).
 
 ## Thank you
 
