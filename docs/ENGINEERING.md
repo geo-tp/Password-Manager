@@ -1,5 +1,13 @@
 # Engineering log
 
+## 21 December 2026 · 1.1-beta2-r3 visibility settings
+
+The device-wide Pass mask preference defaults to five seconds. Timed modes start hidden and support manual hiding. Both Off choices require confirmation. Only Off (all) shows master password input. Account password entry and edits are always visible. Printable account passwords up to 128 characters wrap visually without changing the saved text. No vault format or USB startup changes.
+
+Local checks passed for both PlatformIO environments, the offline USB checker, 23 sanitizer test groups and the encrypted host round trip. Host tests cover every supported timer, wraparound, menu cancellation, both Off modes, invalid and failed preference writes, generated text and 0–128 character caret bounds. Two inherited FastLED warnings remain. Physical display fit, saved settings after a device reboot and hosted checks for this revision remain pending.
+
+The local K132 app-only test file is 694,800 bytes. SHA-256 is `f6b80be4a29330f374d8464b28feb18d07a7b9d39fd37bf81851f2c7123a4d5e`.
+
 ## 21 December 2026 · 1.1-beta2-r2 privacy and storage checks
 
 The owner confirmed working caret movement on the first beta2 candidate, commit [0616cbf](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/commit/0616cbf). Its [hosted checks passed](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/actions/runs/50804695181). The owner also observed the battery-first USB problem in M5Launcher. Its cause remains unconfirmed. The revised application leaves USB initialization unchanged.

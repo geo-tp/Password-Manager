@@ -4,7 +4,7 @@ All releases in this fork are experimental. Use disposable data only. There is n
 
 ## What the beta protects
 
-In 1.1-beta2-r2, master and account password input is masked. Saved passwords require an explicit **v** to display for up to five seconds. Length, usernames, notes, file names and service names can still be visible. Closing a vault clears application state. Physical erasure of RAM is unverified.
+In 1.1-beta2-r3, **account passwords are visible during creation and editing**. By default the master password is masked, and pressing **v** shows a saved password for five seconds. The timer applies only to the saved field. **Settings → Pass mask** is device-wide and accessible before opening a vault. Anyone using the device can change it. **Off (saved)** shows saved passwords automatically. **Off (all)** also shows the master password as you type. Look for the **Master visible** warning before typing. Choose a timed mode to restore masking for saved and master passwords. Length, usernames, notes, file names and service names can still be visible. Closing a vault clears application state. Physical erasure of RAM is unverified.
 
 **OK** on the field screen sends the selected text to the active USB host, even while masked. Use a trusted host and a blank local document with dummy data. Keep the device, launcher, card, recovery files and private backups under your control.
 

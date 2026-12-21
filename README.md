@@ -40,9 +40,19 @@ Three reports gave us specific characters to test. Thanks to [allyourbass](https
 
 A previous version may already have saved a different character. **Check old entries yourself.** The app cannot tell whether a stored `5` was intentional. It leaves existing values unchanged.
 
-## Editing and privacy in 1.1-beta2-r2 (test build)
+## Editing and privacy in 1.1-beta2-r3 (test build)
 
-Master and account password prompts show asterisks. On the saved **Pass** detail screen, press **v** to reveal the password for up to five seconds. Press **v** again to hide it sooner. **OK** still sends the selected value, even when it is hidden. Check the active host window first. Usernames and notes remain visible.
+**Creating or editing an account password shows the full value.** Long printable passwords wrap across rows without adding line breaks. The caret still moves with Fn and the arrows.
+
+Open **Settings → Pass mask**. Use Left or Right to choose a mode, press **OK** to save, or press **G0** to cancel. The setting applies across vaults and restarts.
+
+| Choice | Saved account passwords | Master password |
+| --- | --- | --- |
+| 1, 2, 3, **5** (default), 10, 15, 30 or 60 seconds | Hidden until you press **v** on the Pass screen. Press **v** again to hide early. | Masked |
+| Off (saved) | Visible in the field list and on the Pass screen | Masked |
+| Off (all) | Visible in the field list and on the Pass screen | Visible during creation, confirmation and opening |
+
+Both Off modes ask for confirmation. The vault still locks on inactivity. Check the setting before typing in a shared space. **OK** on the Pass screen still sends the selected value over USB, even when hidden. Check the active host window first. Usernames and notes remain visible.
 
 Use disposable data only. The inherited vault format remains unchanged. See the [security policy](SECURITY.md) for limitations and reporting guidance.
 

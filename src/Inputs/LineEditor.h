@@ -9,12 +9,22 @@
 // the end of the string. Skip UTF-8 continuation bytes in existing values.
 class LineEditor {
 public:
-    explicit LineEditor(const std::string& initial = "", bool clearSuggestion = false, bool masked = false)
-        : value(initial), cursor(initial.size()), suggestion(clearSuggestion && !initial.empty()), masked(masked) {}
+    enum class DisplayMode { Text, Masked, VisiblePassword };
+    explicit LineEditor(const std::string& initial = "", bool clearSuggestion = false,
+                        DisplayMode mode = DisplayMode::Text)
+        : value(initial), cursor(initial.size()), suggestion(clearSuggestion && !initial.empty()), mode(mode) {}
 
     const std::string& text() const { return value; }
     size_t position() const { return cursor; }
     bool isSuggestion() const { return suggestion; }
+    static bool fitsPasswordGrid(const std::string& text) {
+        if (text.size() > 128) return false;
+        for (unsigned char c : text) if (c < 32 || c > 126) return false;
+        return true;
+    }
+    bool showFullPassword() const {
+        return mode == DisplayMode::VisiblePassword && fitsPasswordGrid(value);
+    }
 
     bool edit(char key, size_t limit, bool alnumOnly = false) {
         if (key == KEY_CARET_LEFT || key == KEY_CARET_RIGHT) {
@@ -57,7 +67,7 @@ public:
         while (end < value.size() && out.count < Window::width) {
             if (end < cursor) ++out.column;
             const char c = value[end];
-            out.cells[out.count++] = masked ? '*' : (c >= ' ' && c <= '~' ? c : '?');
+            out.cells[out.count++] = mode == DisplayMode::Masked ? '*' : (c >= ' ' && c <= '~' ? c : '?');
             end = next(end);
         }
         out.right = end < value.size();
@@ -68,7 +78,7 @@ private:
     std::string value;
     size_t cursor;
     bool suggestion;
-    bool masked;
+    DisplayMode mode;
 
     bool continuation(size_t pos) const {
         return (static_cast<unsigned char>(value[pos]) & 0xc0) == 0x80;

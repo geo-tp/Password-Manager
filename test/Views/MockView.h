@@ -80,7 +80,8 @@ public:
     void editLine(const LineEditor& line, size_t minLength) override {
         caret = line.position();
         const auto w = line.window();
-        editorFrames.emplace_back(w.cells, w.count);
+        if (line.showFullPassword()) editorFrames.push_back(line.text());
+        else editorFrames.emplace_back(w.cells, w.count);
     }
 
     void debug(const std::string& message) override {

@@ -51,13 +51,18 @@ Field EntryController::handleFieldSelection(Entry& selectedEntry) {
     auto fieldValues = modelTransformer.toStrings(selectedEntry);
     std::vector<std::string> fieldLabels = {"User", "Pass", "Note"};
     std::vector<std::string> shortcuts = {"U", "P", "N"};
+    // Pass only the masked preview to the menu. The selected field still
+    // carries the original value for editing and deliberate USB sends.
+    if (globalState.getPasswordMask().hideSaved()) fieldValues[1] = "********";
     auto selectedIndex = verticalSelector.select(selectedEntry.getServiceName(), fieldValues, true, false, fieldLabels, shortcuts, true);
 
     if (selectedIndex == -1) {
         return Field();
     }
 
-    return Field(fieldLabels[selectedIndex], fieldValues[selectedIndex], shortcuts[selectedIndex]);
+    return Field(fieldLabels[selectedIndex],
+                 selectedIndex == 1 ? selectedEntry.getPassword() : fieldValues[selectedIndex],
+                 shortcuts[selectedIndex]);
 }
 
 bool EntryController::handleEntryCreation() {
@@ -89,7 +94,7 @@ bool EntryController::handleEntryCreation() {
     auto username = stringPromptSelector.select("Username or Email", "Enter username", lastUsername, false, true, false, 3, true);
     if (globalState.getVaultIsLocked()) return false;
     display.subMessage("Loading...", 300); // avoid rendering too fast after OK input
-    auto password = stringPromptSelector.secret("Account Password", "Enter password", randomPassword, true);
+    auto password = stringPromptSelector.accountPassword("Account Password", randomPassword, true);
     if (globalState.getVaultIsLocked()) return false;
     auto notes = stringPromptSelector.select("Notes (Optional)", "Enter notes (OK to pass)", "", false, true, false, 0);
     if (globalState.getVaultIsLocked()) return false;
@@ -104,7 +109,7 @@ bool EntryController::handleEntryCreation() {
 
 bool EntryController::handleEntryUpdate(size_t row, Entry& entry, Field& field) {
     auto value = field.getLabel() == "Pass"
-        ? stringPromptSelector.secret(field.getLabel(), "Modify the value", field.getValue())
+        ? stringPromptSelector.accountPassword(field.getLabel(), field.getValue())
         : stringPromptSelector.select(field.getLabel(), "Modify the value", field.getValue(), false, true);
     if (globalState.getVaultIsLocked()) return false;
     if (value == field.getValue()) {

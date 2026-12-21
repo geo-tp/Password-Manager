@@ -9,14 +9,15 @@ ActionEnum FieldActionSelector::select(const std::string& label, const std::stri
     inactivityManager.reset();
 
     display.topBar(label + " " + GlobalState::getInstance().getSelectedKeyboardLayout(), true, false);
-    const bool password = label == "Pass";
+    const auto& mode = GlobalState::getInstance().getPasswordMask();
+    const bool timed = label == "Pass" && mode.hideSaved();
     bool visible = false;
     uint32_t shownAt = 0;
     const auto hide = [&] {
         visible = false;
-        display.value(label, "v to show (5s)");
+        display.value(label, "v to show (" + std::to_string(mode.seconds) + "s)");
     };
-    if (password) hide();
+    if (timed) hide();
     else display.value(label, value);
 
     while (true) {        
@@ -26,14 +27,14 @@ ActionEnum FieldActionSelector::select(const std::string& label, const std::stri
             return ActionEnum::None;
         }
 
-        if (visible && static_cast<uint32_t>(millis() - shownAt) >= 5000) hide();
+        if (visible && static_cast<uint32_t>(millis() - shownAt) >= mode.seconds * 1000u) hide();
         key = input.handler();
 
         if (key != KEY_NONE) {
             inactivityManager.reset();
         }
 
-        if (password && (key == 'v' || key == 'V')) {
+        if (timed && (key == 'v' || key == 'V')) {
             if (visible) hide();
             else {
                 visible = true;

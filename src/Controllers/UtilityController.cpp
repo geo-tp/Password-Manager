@@ -96,7 +96,30 @@ bool UtilityController::handleKeyboardInitialization() {
     return !globalState.getSelectedKeyboardLayout().empty() || chooseKeyboardLayout();
 }
 
+void UtilityController::choosePasswordMask() {
+    std::vector<std::string> choices;
+    for (const auto& mode : passwordMasks) choices.emplace_back(mode.label);
+    const auto& current = globalState.getPasswordMask();
+    std::rotate(choices.begin(), std::find(choices.begin(), choices.end(), current.label), choices.end());
+    const int index = horizontalSelector.select("Password mask", choices,
+        "Saved password reveal", "OK selects, G0 backs");
+    if (index <= 0 || static_cast<size_t>(index) >= choices.size()) return;
+    for (const auto& mode : passwordMasks) {
+        if (choices[index] != mode.label) continue;
+        if (!mode.hideSaved() && !confirmationSelector.select(
+            mode.hideMaster ? "Saved passwords" : "Includes master!",
+            mode.hideMaster ? "Show saved passwords?" : "Show ALL passwords?")) return;
+        if (!nvsService.saveString(PasswordMask::key, mode.id)) {
+            display.subMessage("Setting not saved", 1600);
+            return;
+        }
+        globalState.setPasswordMask(mode.id);
+        return;
+    }
+}
+
 void UtilityController::handleLoadNvs() {
+    globalState.setPasswordMask(nvsService.getString(PasswordMask::key));
     const auto savedLayout = nvsService.getString(globalState.getNvsKeyboardLayout());
     if (KeyboardLayoutMapper::layoutMap.count(savedLayout)) {
         globalState.setSelectedKeyboardLayout(savedLayout);
@@ -137,7 +160,7 @@ void UtilityController::handleLoadNvs() {
 bool UtilityController::handleGeneralSettings() {
     std::vector<std::string> timeLabels = timeTransformer.getAllTimeLabels();
     std::vector<uint32_t> timeValues = timeTransformer.getAllTimeValues();
-    const std::vector<std::string> settingLabels = {"Keyboard", "USB test", "Editor test", "Brightness", "Screen off", "Vault lock"};
+    const std::vector<std::string> settingLabels = {"Keyboard", "USB test", "Editor test", "Brightness", "Screen off", "Vault lock", "Pass mask"};
     auto selectedLayout = globalState.getSelectedKeyboardLayout();
     if (selectedLayout.empty()) selectedLayout = "Choose...";
     auto selectedScreenOffTime = timeTransformer.toLabel(globalState.getInactivityScreenTimeout());
@@ -148,7 +171,8 @@ bool UtilityController::handleGeneralSettings() {
         "Try caret",
         std::to_string(globalState.getSelectedScreenBrightness()),
         selectedScreenOffTime, 
-        selectedLockCloseTime
+        selectedLockCloseTime,
+        globalState.getPasswordMask().label
     };
 
     while (true) {
@@ -177,6 +201,9 @@ bool UtilityController::handleGeneralSettings() {
             if (!globalState.getVaultIsLocked() && !sample.empty()) {
                 display.subMessage(sample == "Cardputer" ? "Correct!" : "Try again", 1500);
             }
+        } else if (selectedSetting == "Pass mask") {
+            choosePasswordMask();
+            settings[verticalIndex] = globalState.getPasswordMask().label;
         } else if (selectedSetting == "Brightness") {
             selectedIndex = horizontalSelector.select("Screen Brightness", brightnessValues, "Choose brightness", "OK selects, G0 backs");
             if (selectedIndex < 0 || static_cast<size_t>(selectedIndex) >= brightnessValues.size()) continue;

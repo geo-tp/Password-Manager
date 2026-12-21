@@ -2,6 +2,7 @@
 #define GLOBAL_STATE_H
 
 #include <cstdint>
+#include "PasswordMask.h"
 #include <string>
 
 class GlobalState {
@@ -31,6 +32,8 @@ private:
     std::string nvsScreenBrightness = "screenBright";
     std::string nvsInactivityScreenTimeout = "screenOffTime";
     std::string nvsInactivityLockTimeout = "vaultLockTime";
+
+    const PasswordMask* passwordMask = &defaultPasswordMask;
 
     // User config
     std::string selectedKeyboardLayout = "";
@@ -63,6 +66,9 @@ public:
         static GlobalState instance;
         return instance;
     }
+
+    const PasswordMask& getPasswordMask() const { return *passwordMask; }
+    void setPasswordMask(const std::string& id) { passwordMask = &PasswordMask::load(id); }
 
     // Accesseurs pour les configurations de périphériques
     uint8_t getLedPin() const { return ledPin; }

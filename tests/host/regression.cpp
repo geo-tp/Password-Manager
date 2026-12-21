@@ -10,6 +10,7 @@
 #include <Selectors/FieldActionSelector.h>
 #include <Transformers/JsonTransformer.h>
 #include <Views/MockView.h>
+#include <Views/PasswordLayout.h>
 #include <utility/Keyboard/KeyboardReader/IOMatrix.h>
 #include <utility/Keyboard/KeyboardReader/TCA8418.h>
 
@@ -413,8 +414,7 @@ static void checkUi(UsbService& usb, const std::string& typed) {
     input.input = std::string(2,L) + 'b' + KEY_OK;
     view.editorFrames.clear();
     assert(controller.handleEntryUpdate(row,selected,pass));
-    for (const auto& frame : view.editorFrames) assert(frame.find_first_not_of('*') == std::string::npos);
-    assert(view.editorFrames.back() == "****");
+    assert(view.editorFrames.front() == "ac1" && view.editorFrames.back() == "abc1");
     assert(pass.getValue()=="abc1" && selected.getPassword()=="abc1");
     JsonTransformer roundTrip;
     const auto saved = roundTrip.mergeEntriesAndCategoriesToJson(duplicateService.getAllEntries(),{});
@@ -485,6 +485,103 @@ static void checkUi(UsbService& usb, const std::string& typed) {
     input.tick = 0;
     assert(reports.empty());
     std::cout << "PASS  secret editor masking, explicit reveal, hide on exit, five-second timeout across timer wrap\n";
+
+    const auto maskMenu = std::string(6, '.') + KEY_OK;
+    // The picker starts at the current choice. Select each mode from 5s.
+    size_t defaultIndex = 0;
+    const size_t modes = sizeof(passwordMasks)/sizeof(passwordMasks[0]);
+    while (defaultIndex < modes && passwordMasks[defaultIndex].seconds != 5) ++defaultIndex;
+    assert(defaultIndex < modes);
+    for (size_t i=0; i<modes; ++i) {
+        const auto& mode = passwordMasks[i];
+        state.setPasswordMask("5");
+        const auto pick = maskMenu + std::string((i + modes - defaultIndex) % modes,'/') + KEY_OK;
+        if (!mode.hideSaved()) {
+            input.input = pick + KEY_ESC_CUSTOM + ',';
+            utility.handleGeneralSettings();
+            assert(input.input.empty() && state.getPasswordMask().seconds == 5);
+        }
+        input.input = pick + (mode.hideSaved() ? "" : "\n") + ',';
+        utility.handleGeneralSettings();
+        assert(input.input.empty() && state.getPasswordMask().id == std::string(mode.id));
+        assert(nvs.getString(PasswordMask::key) == mode.id || i == defaultIndex);
+        state.setPasswordMask("invalid");
+        utility.handleLoadNvs();
+        assert(state.getPasswordMask().id == std::string(mode.id));
+
+        input.input = "p";
+        const auto chosen = controller.handleFieldSelection(selected);
+        assert(chosen.getValue() == "abc1");
+        assert(view.displayedOptions.at(1) == (mode.hideSaved() ? "********" : "abc1"));
+
+        view.displayedValues.clear();
+        if (mode.hideSaved()) {
+            fakeMillis = UINT32_MAX - mode.seconds * 750;
+            input.tick = mode.seconds * 500;
+            input.input = std::string("v") + KEY_NONE + KEY_NONE + 'v' + ',';
+            assert(actions.select("Pass",dummy)==ActionEnum::None);
+            const std::string hint = "v to show (" + std::to_string(mode.seconds) + "s)";
+            assert(view.displayedValues == std::vector<std::string>({hint,dummy,hint,dummy,hint}));
+            // A second V one tick before expiry must still hide the visible value.
+            view.displayedValues.clear();
+            input.tick = mode.seconds * 1000 - 1;
+            input.input = std::string("v") + KEY_NONE + 'v' + ',';
+            assert(actions.select("Pass",dummy)==ActionEnum::None);
+            assert(view.displayedValues == std::vector<std::string>({hint,dummy,hint}));
+        } else {
+            input.tick = 90000;
+            input.input = std::string("v") + KEY_NONE + ',';
+            assert(actions.select("Pass",dummy)==ActionEnum::None);
+            assert(view.displayedValues == std::vector<std::string>({dummy}));
+        }
+        input.tick = 0;
+        input.input = "demo\n";
+        view.editorFrames.clear();
+        assert(prompt.secret("Test","Master") == "demo");
+        assert(view.editorFrames.back() == (mode.hideMaster ? "****" : "demo"));
+        input.input = std::string(1,KEY_OK);
+        view.editorFrames.clear();
+        assert(prompt.accountPassword("Demo", dummy,true) == dummy);
+        assert(view.editorFrames == std::vector<std::string>({dummy}));
+        assert(reports.empty());
+        nvs.remove(PasswordMask::key);
+    }
+    nvs.saveString(PasswordMask::key, "bad");
+    utility.handleLoadNvs();
+    assert(state.getPasswordMask().seconds == 5 && state.getPasswordMask().hideMaster);
+    input.input = maskMenu + '/' + KEY_ESC_CUSTOM + ',';
+    utility.handleGeneralSettings();
+    assert(nvs.getString(PasswordMask::key) == "bad" && input.input.empty());
+    Preferences::failWrites = true;
+    input.input = maskMenu + "/\n,";
+    utility.handleGeneralSettings();
+    Preferences::failWrites = false;
+    assert(state.getPasswordMask().seconds==5 && view.message=="Setting not saved");
+    nvs.remove(PasswordMask::key);
+    std::cout << "PASS  eight reveal timers, both Off modes, menu preview, persistence, cancellation and failed writes\n";
+
+    for (size_t n = 0; n <= 128; ++n) {
+        const std::string text(n,'W');
+        assert(LineEditor::fitsPasswordGrid(text));
+        for (size_t cursor=0; cursor<=n; ++cursor) {
+            const PasswordLayout layout(n,cursor,true);
+            const auto caret = layout.position(cursor);
+            const int cx = caret.x + (cursor < n ? -3 : 1);
+            assert(cx>=16 && cx+2<=224 && caret.y>=57 && caret.y+layout.glyphHeight<=95);
+            for (size_t j=0; j<n; ++j) {
+                const auto cell = layout.position(j);
+                const int w = layout.columns == 20 ? 9 : 6;
+                assert(cell.x>=16 && cell.x+w<=224 && cell.y>=57 && cell.y+layout.glyphHeight<=95);
+                assert(cell.y!=caret.y || cell.x>=cx+2 || cell.x+w<=cx);
+            }
+        }
+    }
+    assert(!LineEditor::fitsPasswordGrid(std::string(129,'W')));
+    input.input = std::string(97,L) + KEY_DEL + 'Z' + KEY_OK;
+    view.editorFrames.clear();
+    auto changed = prompt.accountPassword("Edit",std::string(128,'W'));
+    assert(changed.size()==128 && changed[30]=='Z' && view.editorFrames.back()==changed);
+    std::cout << "PASS  full password display and non-overlapping caret at every position through 128 printable characters\n";
 
     const auto brightness = state.getSelectedScreenBrightness();
     nvs.saveString(state.getNvsScreenBrightness(), "invalid");

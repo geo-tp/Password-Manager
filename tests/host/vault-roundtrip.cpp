@@ -68,6 +68,11 @@ int main() {
     VaultController controller(view,keys,horizontal,vertical,confirm,prompt,sd,nvs,
                                groups,entries,crypto,json,models);
     VaultSession session(entries,groups);
+    const auto suggestion = crypto.generateRandomString(20);
+    keys.keys = "\n";
+    assert(prompt.accountPassword("Create",suggestion,true)==suggestion);
+    assert(view.editorFrames.size()==1 && view.editorFrames.front()==suggestion);
+    view.editorFrames.clear();
     const std::string master = "Fixture-only-29%";
     const std::string sample = "BbZzCcMm%5@#\"?";
     for (const std::string name : {"Alpha", "Bravo"}) {

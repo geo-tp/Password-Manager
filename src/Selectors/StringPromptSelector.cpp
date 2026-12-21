@@ -14,20 +14,28 @@ std::string StringPromptSelector::select(
     size_t minLength, 
     bool autoDelete
 ) {
-    return run(title, label, value, backButton, maxInput, isalnumOnly, minLength, autoDelete, false);
+    return run(title, label, value, backButton, maxInput, isalnumOnly, minLength, autoDelete, LineEditor::DisplayMode::Text);
+}
+
+std::string StringPromptSelector::accountPassword(const std::string& title,
+        const std::string& initial, bool suggested) {
+    return run(title, "Password visible", initial, false, true, false, 3, suggested,
+               LineEditor::DisplayMode::VisiblePassword);
 }
 
 std::string StringPromptSelector::secret(const std::string& title, const std::string& label,
                                          const std::string& initial, bool suggested) {
-    return run(title, label, initial, false, true, false, 3, suggested, true);
+    const bool hide = globalState.getPasswordMask().hideMaster;
+    return run(title, hide ? label : "Master visible", initial, false, true, false, 3, suggested,
+               hide ? LineEditor::DisplayMode::Masked : LineEditor::DisplayMode::VisiblePassword);
 }
 
 std::string StringPromptSelector::run(const std::string& title, const std::string& label,
     const std::string& value, bool backButton, bool maxInput, bool isalnumOnly,
-    size_t minLength, bool autoDelete, bool masked) {
+    size_t minLength, bool autoDelete, LineEditor::DisplayMode mode) {
     if (globalState.getVaultIsLocked()) return {};
     InactivityManager idle(display);
-    LineEditor line(value, autoDelete, masked);
+    LineEditor line(value, autoDelete, mode);
     const size_t limit = getMaxInputLimit(maxInput);
     display.topBar(title, false, false);
     display.stringPrompt(label, backButton);

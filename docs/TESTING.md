@@ -1,11 +1,18 @@
-# Testing 1.1-beta2-r2 on an original K132
+# Testing 1.1-beta2-r3 on an original K132
 
 Record the build hash and launcher version. Use a spare microSD card and disposable text. Keep the previous working image and a private backup.
+
+## Check password visibility
+
+1. On **Settings → Pass mask**, select **2 seconds**, restart and check that the same choice appears. Open a disposable saved password. Press **v** and verify that it hides after about two seconds. Press **v** twice to hide it immediately.
+2. Create a dummy entry. Confirm that the full 20-character suggestion appears. Edit a longer password past 20 and 40 characters, move the caret across rows and reopen the saved value. The wrap should add no characters.
+3. Select **Off (saved)**, then cancel the confirmation with G0. Confirm that the previous timer still applies. Repeat and accept. The password preview and detail should now be visible. Master entry should still show asterisks.
+4. Choose **Off (all)** using only a disposable vault. Confirm that the master prompt says **Master visible** and shows the text. Return to **5 seconds** before the remaining checks. No visibility change should send a USB keystroke.
 
 ## Check privacy and recovery
 
 1. With USB disconnected, open Settings. Select **Vault lock**, move to a different choice, press G0 and confirm the old setting remains. Then deliberately set a 30-second lock for this test. Restore your preferred setting afterwards.
-2. Create two disposable vaults with distinct names on a spare card. Watch for asterisks during master password entry, confirmation, opening and account password editing. Never use a real secret.
+2. Create two disposable vaults with distinct names on a spare card. In timed mode, check for asterisks during master password entry, confirmation and opening. Account password editing should be visible. Never use a real secret.
 3. Put two identical dummy entries in the first vault. Open **Pass**. It should start hidden. Press **v**, wait five seconds and check that it hides again. Press **v** twice to check manual hiding. Back out and reopen the field. It should be hidden.
 4. Edit the second entry's note and save. Close and reopen the vault. Verify only the second note changed. Open the empty vault and check that it has no previous entries.
 5. In the first vault, start another edit and let the lock expire. Wake the screen. Confirm that the field has disappeared, reopening requires the master password, and the pending edit was discarded.
