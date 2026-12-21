@@ -1,5 +1,11 @@
 # Engineering log
 
+## 21 December 2026 · Standalone K132 packaging
+
+Added local packaging, a component manifest, an independent comparison against the build files and CI regression tests. No firmware source changed. The [standalone candidate](M5BURNER.md) includes the byte-identical published 1.1.0 app. Five packaging tests passed locally, along with the USB checker, 23 sanitizer groups, the disposable vault round trip and checks of both build variants. The experimental USB probe is excluded from packaging.
+
+The [1.2 test plan](1.2-checklist.md) separates launcher and standalone results. No device was written. Hosted CI for this change, physical recovery, direct installation, cross-host USB testing and independent security review are pending.
+
 ## 21 December 2026 · 1.1.0 release preparation
 
 The owner reported that 1.1-beta2-r3 worked as expected on the original K132. [GitHub checks for cf283c6](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/actions/runs/50814905977) passed. The only change to firmware source since that test was the welcome-screen version. The app was rebuilt locally. Both PlatformIO environments passed image checks. The offline checker, 23 sanitizer test groups and the encrypted host round trip passed. No device was flashed during release preparation.

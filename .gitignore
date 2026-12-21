@@ -6,3 +6,5 @@
 *.vault.prev
 *.vault.bak
 *.vault.tmp
+
+__pycache__/

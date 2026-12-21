@@ -46,7 +46,13 @@ def check_table(data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--env", choices=["m5stack-stamps3", "k132-usb-probe"], default="m5stack-stamps3")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--standalone", action="store_true", help="merge the reviewed default K132 build")
+    action.add_argument("--verify-standalone", type=Path, metavar="FILE", help="compare a merged file to this build")
     args = parser.parse_args()
+    packaging = args.standalone or args.verify_standalone is not None
+    require(not packaging or args.env == "m5stack-stamps3", "Never package the USB probe")
+    components = {}
     build = build_root / args.env
     for path, limit in [(build / "bootloader.bin", 0x8000), (build / "partitions.bin", 0x1000),
                         (parts / "boot_app0.bin", 0x2000), (build / "firmware.bin", 0x330000)]:
@@ -60,10 +66,21 @@ def main():
                     "OTA initialization image changed since review")
         else:
             check_image(path.name, data)
+            if packaging and path.name == "bootloader.bin":
+                require(digest == "1776e4dd896a69d0a5c2e79957b0e2a88aa4129b1381d6478683515a1f6af343",
+                        "Bootloader changed since review")
             if path.name == "firmware.bin":
                 require((b"Plug in, then OK" in data) == (args.env == "k132-usb-probe"),
                         "Unexpected USB startup variant")
+        components[path] = data
         print(path.name, len(data), digest)
+    if packaging:
+        from standalone import package
+        try:
+            package(build_root.parents[1], core, components, args.verify_standalone)
+        except ValueError as exc:
+            raise SystemExit(f"Invalid standalone package: {exc}")
+        return
     print("PASS local files only. Device layout, recovery and upload addresses require separate review.")
 
 

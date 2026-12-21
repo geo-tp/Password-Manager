@@ -2,6 +2,8 @@
 
 The [1.1.0 release](1.1.0.md) provides one application image for educational use on the original K132. This checklist tracks the evidence still needed before recommending the app for real credentials. Keep the existing [1.1-beta1 release](1.1-beta1.md) available for rollback.
 
+See the [1.2 test plan](1.2-checklist.md) for the next candidate and [standalone packaging](M5BURNER.md#reproduce-and-verify-the-package) for the separate merged image.
+
 ## 1. Reproduce the build
 
 Use a clean checkout of the candidate commit, Python 3.12 in a virtual environment, a C++17 compiler with AddressSanitizer and UndefinedBehaviorSanitizer, and Node.js. Run these commands from the repository root.
