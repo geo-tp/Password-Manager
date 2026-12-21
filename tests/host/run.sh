@@ -21,6 +21,6 @@ fi
   lib/USBHIDKeyboard/USBHIDKeyboard.cpp lib/USBHIDKeyboard/KeyboardLayout_*.cpp \
   src/Inputs/CardputerInput.cpp src/Selectors/*.cpp src/Services/UsbService.cpp \
   src/Repositories/EntryRepository.cpp src/Services/EntryService.cpp src/Repositories/CategoryRepository.cpp src/Services/CategoryService.cpp \
-  src/Controllers/UtilityController.cpp src/Services/NvsService.cpp \
+  src/Controllers/EntryController.cpp src/Transformers/ModelTransformer.cpp src/Controllers/UtilityController.cpp src/Services/NvsService.cpp \
   src/Transformers/TimeTransformer.cpp src/Transformers/JsonTransformer.cpp -o "$tmp/run"
 "$tmp/run"

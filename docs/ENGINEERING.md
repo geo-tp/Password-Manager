@@ -1,5 +1,13 @@
 # Engineering log
 
+## 21 December 2026 · 1.1-beta2 editor candidate
+
+Based on 1.1-beta1 at `f519c57`. The editor reads Fn and the unshifted comma and slash positions from the pinned M5Cardputer 1.1.1 keyboard driver. Text and search prompts now share a scrolling caret, with repeat after 400 ms and every 85 ms thereafter. A movement ends the clear-on-first-delete shortcut on suggested passwords. Settings includes a local exercise with no USB output. Filtered edits preserve the original entry index and reject a mismatched row before updating it.
+
+All 17 local host test groups passed with sanitizers, including exhaustive cursor positions through 128 bytes, input ordering, duplicate entry serialization and simulated SD failures. The offline USB checker passed. The default and optional probe environments compiled and passed the local build checks and esptool image validation. The default K132 application image is 688,832 bytes, SHA-256 `1eb044176c5b4ddf4b19ceb62d391608ec5aa3a032d77bb697b499529d5bac88`. This identifies the local test file. A rebuild may have a different hash.
+
+Pending on this candidate are hosted CI, [physical editor and microSD checks](TESTING.md), the [USB test matrix and recovery checks](RELEASE.md) and independent security review. USB startup is unchanged. Battery-first attachment remains unresolved. The public 1.1-beta1 release is unchanged.
+
 ## 21 December 2026 · 1.1-beta1 preparation
 
 The owner tested the optional probe on the K132 and reported `No USB setup` after connecting to a Mac. This does not establish the electrical cause. The standard build remains the [only beta download](1.1-beta1.md). Its welcome screen identifies the beta and credits the original creator. No change to the input, USB transfer or vault code since the previous default build.

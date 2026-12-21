@@ -88,7 +88,7 @@ void ActionDispatcher::executeAction(ActionEnum action) {
             break;
 
         case ActionEnum::SelectEntry:
-            session.selectedEntry = provider.getEntryController().handleEntrySelection();
+            session.selectedEntry = provider.getEntryController().handleEntrySelection(session.selectedIndex);
 
             if (session.selectedEntry.empty()) {
                 context = ContextEnum::VaultSelected;
@@ -126,7 +126,7 @@ void ActionDispatcher::executeAction(ActionEnum action) {
             break;
 
         case ActionEnum::UpdateField:
-            confirmation = provider.getEntryController().handleEntryUpdate(session.selectedEntry, session.selectedField);
+            confirmation = provider.getEntryController().handleEntryUpdate(session.selectedIndex, session.selectedEntry, session.selectedField);
             if (confirmation) {
                 saveChanges();
             }

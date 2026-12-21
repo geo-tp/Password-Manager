@@ -14,47 +14,28 @@ std::string StringPromptSelector::select(
     size_t minLength, 
     bool autoDelete
 ) {
-    std::string output = value;
-    if (GlobalState::getInstance().getVaultIsLocked()) return {};
+    if (globalState.getVaultIsLocked()) return {};
     InactivityManager idle(display);
-    char key = KEY_NONE;
-    size_t limit = getMaxInputLimit(maxInput);
-
+    LineEditor line(value, autoDelete);
+    const size_t limit = getMaxInputLimit(maxInput);
     display.topBar(title, false, false);
-    display.stringPrompt(label, output, backButton, minLength);
+    display.stringPrompt(label, backButton);
+    display.editLine(line, minLength);
 
     while (true) {
         idle.update();
         if (idle.getVaultIsLocked()) return {};
-        key = input.handler();
-        if (key != KEY_NONE) idle.reset();
-
-        if (key == KEY_OK && output.length() >= minLength) {
-            break; // confirm if minLength
-        }
-        if (backButton && (key == KEY_ESC_CUSTOM || (isalnumOnly && (key == KEY_ARROW_LEFT || key == KEY_BACKTICK)))) {
-            return ""; // return
-        }
-        if (key == KEY_DEL && !output.empty()) {
-            if (autoDelete) {
-                output = "";
-                autoDelete = false;
-            } else {
-                output.pop_back();
-            }
-        }
-        else if ((isalnumOnly ? std::isalnum(static_cast<unsigned char>(key)) : (key >= ' ' && key <= '~')) && output.size() < limit) {
-            output += key;
-            autoDelete = false;
-        }
-
-        if (key != KEY_NONE) {
-            display.stringPrompt(label, output, backButton, minLength);  
+        const char key = input.editKey();
+        if (key == KEY_NONE) continue;
+        if (key == KEY_OK && line.text().size() >= minLength) return line.text();
+        if (backButton && (key == KEY_ESC_CUSTOM ||
+            (isalnumOnly && (key == KEY_ARROW_LEFT || key == KEY_BACKTICK)))) return {};
+        if (line.edit(key, limit, isalnumOnly)) {
+            idle.reset();
+            display.editLine(line, minLength);
         }
         delay(5);
     }
-
-    return output;
 }
 
 size_t StringPromptSelector::getMaxInputLimit(bool password) const {

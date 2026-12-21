@@ -33,16 +33,17 @@ ActionEnum EntryController::actionFieldSelected(Field field) {
     return action;
 }
 
-Entry EntryController::handleEntrySelection() {
+Entry EntryController::handleEntrySelection(size_t& row) {
     auto entries = entryService.getAllEntries();
     std::reverse(entries.begin(), entries.end()); // last created in first
     auto labels = modelTransformer.toStrings(entries);
     auto selectedIndex = verticalSelector.select(entryService.getVaultName(), labels, true, true);
 
-    if (selectedIndex == -1) {
+    row = std::string::npos;
+    if (selectedIndex < 0 || static_cast<size_t>(selectedIndex) >= entries.size()) {
         return entryService.getEmptyEntry();
     }
-
+    row = entries.size() - 1 - selectedIndex;
     return entries[selectedIndex];
 }
 
@@ -101,15 +102,20 @@ bool EntryController::handleEntryCreation() {
     return true;
 }
 
-bool EntryController::handleEntryUpdate(Entry& entry, Field& field) {
+bool EntryController::handleEntryUpdate(size_t row, Entry& entry, Field& field) {
     auto value = stringPromptSelector.select(field.getLabel(), "Modify the value", field.getValue(), false, true);
     if (globalState.getVaultIsLocked()) return false;
     if (value == field.getValue()) {
         return false;
     }
 
-    field.setValue(value);
-    entryService.updateField(entry, field);
+    Field edited = field;
+    edited.setValue(value);
+    if (!entryService.updateField(row, entry, edited)) {
+        display.subMessage("Entry changed", 1800);
+        return false;
+    }
+    field = edited;
     display.subMessage("Saving...", 0);
     if (field.getLabel() == "User") {
         globalState.setLastUsedUsername(field.getValue());

@@ -65,8 +65,18 @@ public:
         confirmationPromptCalled = true;
     }
 
-    void stringPrompt(std::string label, std::string value, bool backButton, size_t minLength) override {
+    size_t caret = 0;
+    void searchPrompt(const std::string& title, const LineEditor& line, bool submenu) override {
+        topBar(line.text().empty() ? title : line.text(), submenu, true);
+        caret = line.position();
+    }
+
+    void stringPrompt(const std::string& label, bool backButton) override {
         stringPromptCalled = true;
+    }
+
+    void editLine(const LineEditor& line, size_t minLength) override {
+        caret = line.position();
     }
 
     void debug(const std::string& message) override {

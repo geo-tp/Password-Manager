@@ -26,6 +26,8 @@ Check which files are app images and which include a bootloader, partition map o
 
 ## 3. Run the bench tests
 
+For 1.1-beta2, complete the [editor checks](TESTING.md#check-the-editor) on a physical K132. Record the result of each check, including the duplicate entry after a real microSD save and reopen. Repeat the 14-character USB sample on this build. A simulated pass or an earlier build's score cannot fill a cell below.
+
 Use disposable data and a spare microSD. Record board revision, commit, host OS and version, cable or adapter, host role, input source, firmware layout and observed result. Never publish passwords or raw vaults. The browser demo checks the result display only. A device test must use the physical Cardputer.
 
 | Test on the same candidate | macOS | Windows | Android USB host |

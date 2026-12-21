@@ -17,7 +17,7 @@ int VerticalSelector::select(
         bool handleInactivity) 
 {
     size_t currentIndex = 0;
-    std::string query;
+    LineEditor query;
     std::vector<size_t> rows;
     std::vector<std::string> values, labels, keys;
     bool redraw = true;
@@ -26,7 +26,7 @@ int VerticalSelector::select(
         values.clear();
         labels.clear();
         keys.clear();
-        const auto needle = toLowerCase(query);
+        const auto needle = toLowerCase(query.text());
         for (size_t i = 0; i < options.size(); ++i) {
             if (!needle.empty() && toLowerCase(options[i]).find(needle) == std::string::npos) continue;
             // The display string is not an identifier. Carry the original
@@ -47,12 +47,20 @@ int VerticalSelector::select(
             if (inactivityManager.getVaultIsLocked()) return -1;
         }
         if (redraw) {
-            display.topBar(query.empty() ? title : query, subMenu, searchBar);
+            if (searchBar) display.searchPrompt(title, query, subMenu);
+            else display.topBar(title, subMenu, false);
             display.verticalSelection(values, currentIndex, 4, labels, keys, visibleMention);
             redraw = false;
         }
-        const char key = input.handler();
+        const char key = searchBar ? input.editKey() : input.handler();
         if (key == KEY_NONE) continue;
+        if (key == KEY_CARET_LEFT || key == KEY_CARET_RIGHT) {
+            if (searchBar && query.edit(key, 128, true)) {
+                if (handleInactivity) inactivityManager.reset();
+                display.searchPrompt(title, query, subMenu);
+            }
+            continue;
+        }
         if (handleInactivity) inactivityManager.reset();
 
         const int shortcut = checkShortcut(keys, key);
@@ -73,17 +81,8 @@ int VerticalSelector::select(
             case KEY_ESC_CUSTOM:
             case KEY_ARROW_LEFT:
                 return -1;
-            case KEY_DEL:
-                if (searchBar && !query.empty()) {
-                    query.pop_back();
-                    refilter();
-                }
-                break;
             default:
-                if (searchBar && query.size() < 128 && std::isalnum(static_cast<unsigned char>(key))) {
-                    query += key;
-                    refilter();
-                }
+                if (searchBar && query.edit(key, 128, true)) refilter();
         }
     }
 }

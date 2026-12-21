@@ -40,6 +40,16 @@ Three reports gave us specific characters to test. Thanks to [allyourbass](https
 
 A previous version may already have saved a different character. **Check old entries yourself.** The app cannot tell whether a stored `5` was intentional. It leaves existing values unchanged.
 
+## Editing in 1.1-beta2 (test build)
+
+In text fields and search, hold **Fn** and tap **Left** (`,`) or **Right** (`/`). Hold the combination to keep moving. The caret stays visible as long lines scroll. Release Fn to insert text at the caret. In fields that allow punctuation, comma and slash still type normally.
+
+**DEL** removes the character to the left. When a fresh suggestion shows **DEL clears**, the first DEL clears the suggestion. Move the caret first to edit one character at a time.
+
+Try **Settings → Editor test** without a vault or USB connection. Starting at the end of `Cardpter`, hold Fn and tap Left three times. Release Fn, type `u` and press **OK**. You should see **Correct!** for `Cardputer`. G0 cancels the exercise.
+
+This candidate also fixes edits to identical entries in filtered lists. [Hardware checks](docs/TESTING.md) are pending. The public 1.1-beta1 download does not include these changes.
+
 ## Try the beta on an original K132
 
 In [Releases](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/releases), look for **1.1-beta1** and the single application file `CardPuter-Password-Manager-1.1-beta1-K132-app-only.bin`. The source archives are for development.

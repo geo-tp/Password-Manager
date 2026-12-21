@@ -133,7 +133,7 @@ bool UtilityController::handleGeneralSettings() {
     std::vector<std::string> timeLabels = timeTransformer.getAllTimeLabels();
     std::vector<uint32_t> timeValues = timeTransformer.getAllTimeValues();
     std::vector<std::string> brightnessValues = {"20", "60", "100", "140", "160", "200", "240"};
-    const std::vector<std::string> settingLabels = {"Keyboard", "USB test", "Brightness", "Screen off", "Vault lock"};
+    const std::vector<std::string> settingLabels = {"Keyboard", "USB test", "Editor test", "Brightness", "Screen off", "Vault lock"};
     auto selectedLayout = globalState.getSelectedKeyboardLayout();
     if (selectedLayout.empty()) selectedLayout = "Choose...";
     auto selectedScreenOffTime = timeTransformer.toLabel(globalState.getInactivityScreenTimeout());
@@ -141,6 +141,7 @@ bool UtilityController::handleGeneralSettings() {
     std::vector<std::string> settings = {
         selectedLayout,
         "Type sample",
+        "Try caret",
         std::to_string(globalState.getSelectedScreenBrightness()),
         selectedScreenOffTime, 
         selectedLockCloseTime
@@ -164,6 +165,13 @@ bool UtilityController::handleGeneralSettings() {
             const std::string sample = "BbZzCcMm%5@#\"?";
             if (confirmationSelector.select(settings[0], "OK types " + sample)) {
                 handleUsbTyping(sample);
+            }
+        } else if (selectedSetting == "Editor test") {
+            // A disposable exercise. It never uses a vault or the USB service.
+            const auto sample = stringPromptSelector.select(
+                "Editor test", "Fn + Left x3, type u", "Cardpter", true, true, false, 0);
+            if (!globalState.getVaultIsLocked() && !sample.empty()) {
+                display.subMessage(sample == "Cardputer" ? "Correct!" : "Try again", 1500);
             }
         } else if (selectedSetting == "Brightness") {
             selectedIndex = horizontalSelector.select("Screen Brightness", brightnessValues, "Choose brightness", "Press OK to select", {}, false);
