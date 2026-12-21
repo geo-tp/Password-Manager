@@ -48,7 +48,9 @@ public:
     );
     void value(std::string label, std::string val);
     void subMessage(std::string message, int delayMs);
-    void stringPrompt(std::string label, std::string value, bool backButton, size_t minLength);
+    void searchPrompt(const std::string& title, const LineEditor& line, bool submenu) override;
+    void stringPrompt(const std::string& label, bool backButton) override;
+    void editLine(const LineEditor& line, size_t minLength) override;
     void confirmationPrompt(std::string label);
     void debug(const std::string& message) override;
     void drawVaultIcon(int x = 86, int y = 10, uint16_t color = PRIMARY_COLOR, size_t w=70, size_t h=50);
@@ -59,6 +61,7 @@ public:
     void drawMinusIcon(int x=120, int y=47, uint16_t color = PRIMARY_COLOR);
     void drawLockIcon(int x=120, int y=78, uint16_t color = PRIMARY_COLOR, size_t w=60, size_t h=45);
 private:
+    void drawEditor(const LineEditor& line, int y);
     static M5GFX* Display; // Variable statique pour l'affichage
     void drawRect(bool selected, uint8_t margin, uint16_t startY, uint16_t sizeX, uint16_t sizeY, uint16_t stepY);
     void drawSubMenuReturn(uint8_t x, uint8_t y);

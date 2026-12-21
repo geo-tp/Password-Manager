@@ -2,6 +2,7 @@
 #define GLOBAL_STATE_H
 
 #include <cstdint>
+#include "PasswordMask.h"
 #include <string>
 
 class GlobalState {
@@ -31,6 +32,8 @@ private:
     std::string nvsScreenBrightness = "screenBright";
     std::string nvsInactivityScreenTimeout = "screenOffTime";
     std::string nvsInactivityLockTimeout = "vaultLockTime";
+
+    const PasswordMask* passwordMask = &defaultPasswordMask;
 
     // User config
     std::string selectedKeyboardLayout = "";
@@ -64,6 +67,9 @@ public:
         return instance;
     }
 
+    const PasswordMask& getPasswordMask() const { return *passwordMask; }
+    void setPasswordMask(const std::string& id) { passwordMask = &PasswordMask::load(id); }
+
     // Accesseurs pour les configurations de périphériques
     uint8_t getLedPin() const { return ledPin; }
     uint8_t getSdCardCSPin() const { return sdCardCSPin; }
@@ -71,7 +77,7 @@ public:
     uint8_t getSdCardMISOPin() const { return sdCardMISOPin; }
     uint8_t getSdCardMOSIPin() const { return sdCardMOSIPin; }
     size_t getFileCountLimit() const { return fileCountLimit; }
-    size_t getFileCacheLimit() const { return fileCountLimit; }
+    size_t getFileCacheLimit() const { return fileCacheLimit; }
 
     // Mutateurs pour les configurations de périphériques
     void setSdCardCSPin(uint8_t pin) { sdCardCSPin = pin; }
@@ -79,7 +85,7 @@ public:
     void setSdCardMISOPin(uint8_t pin) { sdCardMISOPin = pin; }
     void setSdCardMOSIPin(uint8_t pin) { sdCardMOSIPin = pin; }
     void setFileCountLimit(size_t limit) { fileCountLimit = limit; }
-    void setFileCacheLimit(size_t limit) { fileCountLimit = limit; }
+    void setFileCacheLimit(size_t limit) { fileCacheLimit = limit; }
 
     // Accesseurs pour les limites de saisies utilisateur
     size_t getMaxInputCharCount() const { return maxInputCharCount; }

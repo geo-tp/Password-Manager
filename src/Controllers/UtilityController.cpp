@@ -1,6 +1,10 @@
 #include "UtilityController.h"
 #include <algorithm>
 
+namespace {
+const std::vector<std::string> brightnessValues = {"20", "60", "100", "140", "160", "200", "240"};
+}
+
 UtilityController::UtilityController(IView& display,
                                      IInput& input,
                                      HorizontalSelector& horizontalSelector,
@@ -34,6 +38,7 @@ void UtilityController::handleWelcome() {
 }
 
 bool UtilityController::handleUsbTyping(const std::string& text) {
+    if (globalState.getVaultIsLocked()) return false;
     if (!usbService.begin()) {
         display.subMessage("USB start failed", 1800);
         return false;
@@ -91,7 +96,30 @@ bool UtilityController::handleKeyboardInitialization() {
     return !globalState.getSelectedKeyboardLayout().empty() || chooseKeyboardLayout();
 }
 
+void UtilityController::choosePasswordMask() {
+    std::vector<std::string> choices;
+    for (const auto& mode : passwordMasks) choices.emplace_back(mode.label);
+    const auto& current = globalState.getPasswordMask();
+    std::rotate(choices.begin(), std::find(choices.begin(), choices.end(), current.label), choices.end());
+    const int index = horizontalSelector.select("Password mask", choices,
+        "Saved password reveal", "OK selects, G0 backs");
+    if (index <= 0 || static_cast<size_t>(index) >= choices.size()) return;
+    for (const auto& mode : passwordMasks) {
+        if (choices[index] != mode.label) continue;
+        if (!mode.hideSaved() && !confirmationSelector.select(
+            mode.hideMaster ? "Saved passwords" : "Includes master!",
+            mode.hideMaster ? "Show saved passwords?" : "Show ALL passwords?")) return;
+        if (!nvsService.saveString(PasswordMask::key, mode.id)) {
+            display.subMessage("Setting not saved", 1600);
+            return;
+        }
+        globalState.setPasswordMask(mode.id);
+        return;
+    }
+}
+
 void UtilityController::handleLoadNvs() {
+    globalState.setPasswordMask(nvsService.getString(PasswordMask::key));
     const auto savedLayout = nvsService.getString(globalState.getNvsKeyboardLayout());
     if (KeyboardLayoutMapper::layoutMap.count(savedLayout)) {
         globalState.setSelectedKeyboardLayout(savedLayout);
@@ -104,7 +132,7 @@ void UtilityController::handleLoadNvs() {
 
     // Brightness
     std::string savedBrightness = nvsService.getString(globalState.getNvsScreenBrightness());
-    if (!savedBrightness.empty()) {
+    if (std::find(brightnessValues.begin(), brightnessValues.end(), savedBrightness) != brightnessValues.end()) {
         uint8_t brightness = std::stoi(savedBrightness);
         globalState.setSelectedScreenBrightness(brightness);
         display.setBrightness(brightness);
@@ -132,8 +160,7 @@ void UtilityController::handleLoadNvs() {
 bool UtilityController::handleGeneralSettings() {
     std::vector<std::string> timeLabels = timeTransformer.getAllTimeLabels();
     std::vector<uint32_t> timeValues = timeTransformer.getAllTimeValues();
-    std::vector<std::string> brightnessValues = {"20", "60", "100", "140", "160", "200", "240"};
-    const std::vector<std::string> settingLabels = {"Keyboard", "USB test", "Brightness", "Screen off", "Vault lock"};
+    const std::vector<std::string> settingLabels = {"Keyboard", "USB test", "Editor test", "Brightness", "Screen off", "Vault lock", "Pass mask"};
     auto selectedLayout = globalState.getSelectedKeyboardLayout();
     if (selectedLayout.empty()) selectedLayout = "Choose...";
     auto selectedScreenOffTime = timeTransformer.toLabel(globalState.getInactivityScreenTimeout());
@@ -141,15 +168,17 @@ bool UtilityController::handleGeneralSettings() {
     std::vector<std::string> settings = {
         selectedLayout,
         "Type sample",
+        "Try caret",
         std::to_string(globalState.getSelectedScreenBrightness()),
         selectedScreenOffTime, 
-        selectedLockCloseTime
+        selectedLockCloseTime,
+        globalState.getPasswordMask().label
     };
 
     while (true) {
         if (globalState.getVaultIsLocked()) return false;
         auto verticalIndex = verticalSelector.select("Settings", settings, true, false, settingLabels, {});
-        size_t selectedIndex;
+        int selectedIndex;
         if (verticalIndex == -1) {
             return false;
         }
@@ -165,8 +194,19 @@ bool UtilityController::handleGeneralSettings() {
             if (confirmationSelector.select(settings[0], "OK types " + sample)) {
                 handleUsbTyping(sample);
             }
+        } else if (selectedSetting == "Editor test") {
+            // A disposable exercise. It never uses a vault or the USB service.
+            const auto sample = stringPromptSelector.select(
+                "Editor test", "Fn + Left x3, type u", "Cardpter", true, true, false, 0);
+            if (!globalState.getVaultIsLocked() && !sample.empty()) {
+                display.subMessage(sample == "Cardputer" ? "Correct!" : "Try again", 1500);
+            }
+        } else if (selectedSetting == "Pass mask") {
+            choosePasswordMask();
+            settings[verticalIndex] = globalState.getPasswordMask().label;
         } else if (selectedSetting == "Brightness") {
-            selectedIndex = horizontalSelector.select("Screen Brightness", brightnessValues, "Choose brightness", "Press OK to select", {}, false);
+            selectedIndex = horizontalSelector.select("Screen Brightness", brightnessValues, "Choose brightness", "OK selects, G0 backs");
+            if (selectedIndex < 0 || static_cast<size_t>(selectedIndex) >= brightnessValues.size()) continue;
             uint8_t brightness = std::stoi(brightnessValues[selectedIndex]);
             globalState.setSelectedScreenBrightness(brightness);
             nvsService.saveString(globalState.getNvsScreenBrightness(), brightnessValues[selectedIndex]);
@@ -174,13 +214,15 @@ bool UtilityController::handleGeneralSettings() {
             settings[verticalIndex] = brightnessValues[selectedIndex];
 
         } else if (selectedSetting == "Screen off")  {
-            selectedIndex = horizontalSelector.select("Screen Off", timeLabels, "Turn off inactivity", "Press OK to select", {}, false);
+            selectedIndex = horizontalSelector.select("Screen Off", timeLabels, "Turn off inactivity", "OK selects, G0 backs");
+            if (selectedIndex < 0 || static_cast<size_t>(selectedIndex) >= timeValues.size()) continue;
             globalState.setInactivityScreenTimeout(timeValues[selectedIndex]);
             nvsService.saveString(globalState.getNvsInactivityScreenTimeout(), timeLabels[selectedIndex]);
             settings[verticalIndex] = timeLabels[selectedIndex];
 
         } else if (selectedSetting == "Vault lock") {
-            selectedIndex = horizontalSelector.select("Vault Lock", timeLabels, "Lock vault inactivity", "Press OK to select", {}, false);
+            selectedIndex = horizontalSelector.select("Vault Lock", timeLabels, "Lock vault inactivity", "OK selects, G0 backs");
+            if (selectedIndex < 0 || static_cast<size_t>(selectedIndex) >= timeValues.size()) continue;
             globalState.setInactivityLockTimeout(timeValues[selectedIndex]);
             nvsService.saveString(globalState.getNvsInactivityLockTimeout(), timeLabels[selectedIndex]);
             settings[verticalIndex] = timeLabels[selectedIndex];

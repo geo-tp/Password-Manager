@@ -1,4 +1,5 @@
 #include "CardputerView.h"
+#include "PasswordLayout.h"
 
 namespace views {
 
@@ -34,7 +35,7 @@ void CardputerView::welcome(uint8_t defaultBrightness) {
 #ifdef CARDPUTER_USB_PROBE
     Display->print("USB probe");
 #else
-    Display->print("1.1-beta1");
+    Display->print("1.1.0");
 #endif
     Display->setCursor(126, 92);
     Display->print("Base by geo-tp");
@@ -276,8 +277,7 @@ void CardputerView::verticalSelectionWithLabelsAndShortcuts(
         Display->print(optionLabels[index].c_str());
 
         // Option principale
-        auto truncatedOption = truncateString(options[index], 18);
-        truncatedOption = optionLabels[index] == "Pass" ? std::string(truncatedOption.size(), '*') : truncatedOption;
+        const auto truncatedOption = truncateString(options[index], shortcuts.empty() ? 18 : 15);
         Display->setCursor(labelWidth+28, y + 12);
         Display->setTextSize(TEXT_WIDE);
         Display->setTextColor(TEXT_COLOR);
@@ -324,54 +324,92 @@ void CardputerView::subMessage(std::string message, int delayMs) {
     }
 }
 
-void CardputerView::stringPrompt(std::string label, std::string value, bool backButton, size_t minLength) {
-    // Clear
+void CardputerView::drawEditor(const LineEditor& line, int y) {
+    // Font0 at 1.5x fits a 10 px cell. Leave a gap at the insertion point
+    // so the bar never obscures a letter or looks like a typed pipe.
+    const auto window = line.window();
+    constexpr int start = 28, pitch = 10;
+    Display->setTextSize(1.5f);
+    Display->setTextColor(TEXT_COLOR);
+    for (size_t i = 0; i < window.count; ++i) {
+        const int x = start + pitch * i + (i >= window.column ? 4 : 0);
+        Display->drawChar(static_cast<uint16_t>(window.cells[i]), x, y - 6);
+    }
+    Display->fillRect(start + pitch * window.column + 1, y - 8, 2, 16, PRIMARY_COLOR);
+    if (window.left) Display->fillTriangle(20, y, 24, y - 3, 24, y + 3, PRIMARY_COLOR);
+    if (window.right) Display->fillTriangle(220, y, 216, y - 3, 216, y + 3, PRIMARY_COLOR);
+}
+
+void CardputerView::searchPrompt(const std::string& title, const LineEditor& line, bool submenu) {
+    clearTopBar();
+    if (submenu) drawSubMenuReturn(6, 14);
+    drawSearchIcon(228, 12, 8, PRIMARY_COLOR);
+    if (line.text().empty()) {
+        Display->setTextColor(RECT_COLOR_LIGHT);
+        Display->setTextSize(TEXT_MEDIUM);
+        Display->setCursor(36, 14);
+        Display->print(truncateString(title.empty() ? "Type to search" : title, 22).c_str());
+    }
+    drawEditor(line, 14);
+}
+
+void CardputerView::stringPrompt(const std::string& label, bool backButton) {
     clearMainView(5);
-
-    // Box frame
     Display->drawRoundRect(10, 35, Display->width() - 20, 90, DEFAULT_ROUND_RECT, PRIMARY_COLOR);
-
-    // Description
     Display->setTextSize(TEXT_MEDIUM);
     Display->setTextColor(TEXT_COLOR);
     Display->setCursor(getCenterOffset(label), 48);
     Display->print(label.c_str());
+    Display->setTextSize(TEXT_SMALL);
+    Display->setCursor(20, 105);
+    Display->print(backButton ? "G0 back" : "Fn + < >");
+}
 
-    // Check the length of the input and truncate if necessary
-    std::string truncatedInput;
-    if (value.length() > 20) {
-        truncatedInput = value.substr(value.length() - 20); // Get the last characters
+static void drawPassword(M5GFX* display, const std::string& text, size_t caret, bool editing) {
+    PasswordLayout layout(text.size(), caret, editing);
+    display->fillRoundRect(16, editing ? 57 : 41, 208, 38, 4, RECT_COLOR_DARK);
+    display->setTextSize(layout.columns == 20 ? 1.5f : 1.0f);
+    display->setTextColor(TEXT_COLOR);
+    for (size_t i = 0; i < text.size(); ++i) {
+        const auto point = layout.position(i);
+        display->drawChar(static_cast<uint16_t>(text[i]), point.x, point.y);
+    }
+    if (editing) {
+        const auto point = layout.position(caret);
+        display->fillRect(point.x + (caret < text.size() ? -3 : 1), point.y, 2,
+                          layout.glyphHeight, PRIMARY_COLOR);
+    }
+}
+
+void CardputerView::editLine(const LineEditor& line, size_t minLength) {
+    // Update the line and controls only. The prompt frame stays in place.
+    Display->startWrite();
+    if (line.showFullPassword()) {
+        drawPassword(Display, line.text(), line.position(), true);
     } else {
-        truncatedInput = value;
+        Display->fillRect(16, 57, 208, 38, BACKGROUND_COLOR);
+        Display->fillRoundRect(16, 61, 208, 27, DEFAULT_ROUND_RECT, RECT_COLOR_DARK);
+        drawEditor(line, 74);
     }
-
-    // input
-    Display->setTextSize(TEXT_MEDIUM_LARGE);
-    Display->fillRoundRect(42, 62, 155, 25, DEFAULT_ROUND_RECT, RECT_COLOR_DARK);
-    Display->setCursor(51, 73);
-    Display->print(truncatedInput.c_str());
-
-    size_t xPos = 110; 
-    if (backButton) {
-        // < button
-        Display->fillRoundRect(53, 95, 40, 20, DEFAULT_ROUND_RECT, RECT_COLOR_DARK);
-        Display->drawRoundRect(53, 95, 40, 20, DEFAULT_ROUND_RECT, PRIMARY_COLOR);
-        Display->setCursor(70, 105);
-        Display->print("<");
-        xPos = 135;
-    }
-
-    // Button ok
-    if (value.length() < minLength) {
-        Display->fillRoundRect(xPos-30, 95, 80, 20, DEFAULT_ROUND_RECT, RECT_COLOR_DARK);
-        Display->drawRoundRect(xPos-30, 95, 80, 20, DEFAULT_ROUND_RECT, PRIMARY_COLOR);
+    Display->setTextSize(TEXT_SMALL);
+    Display->setTextColor(TEXT_COLOR);
+    // Only a fresh suggested value uses the first-Backspace shortcut.
+    if (line.isSuggestion()) {
+        Display->setCursor(85, 105);
+        Display->print("DEL clears");
     } else {
-        Display->fillRoundRect(xPos-30, 95, 80, 20, DEFAULT_ROUND_RECT, PRIMARY_COLOR);
+        Display->fillRect(83, 96, 70, 19, BACKGROUND_COLOR);
+        Display->setCursor(85, 105);
+        Display->print((std::to_string(line.position()) + "/" + std::to_string(line.text().size())).c_str());
     }
-
-    Display->setTextSize(TEXT_MEDIUM);
-    Display->setCursor(xPos+5, 106);
+    const bool canConfirm = line.text().size() >= minLength;
+    Display->fillRoundRect(167, 95, 52, 20, 4, canConfirm ? PRIMARY_COLOR : RECT_COLOR_DARK);
+    Display->drawRoundRect(167, 95, 52, 20, 4, PRIMARY_COLOR);
+    Display->setTextColor(canConfirm ? BACKGROUND_COLOR : TEXT_COLOR);
+    Display->setCursor(187, 105);
     Display->print("OK");
+    Display->setTextColor(TEXT_COLOR);
+    Display->endWrite();
 }
 
 void CardputerView::confirmationPrompt(std::string label) {
@@ -404,27 +442,31 @@ void CardputerView::confirmationPrompt(std::string label) {
 void CardputerView::value(std::string label, std::string value) {
     clearMainView(5);
 
-    // Initial text size
-    float textSize = TEXT_BIG;
+    if (label == "Pass" && value.size() > 18 && LineEditor::fitsPasswordGrid(value)) {
+        drawPassword(Display, value, value.size(), false);
+    } else {
+        // Initial text size
+        float textSize = TEXT_BIG;
 
-    // Adjust text size to fit the screen width
-    adjustTextSizeToFit(value, Display->width() - 40, textSize);
+        // Adjust text size to fit the screen width
+        adjustTextSizeToFit(value, Display->width() - 40, textSize);
 
-    // Determine position
-    auto x = getCenterOffset(value);
-    auto y = 40;
-    auto biggerThanScreen = Display->textWidth(value.c_str()) > Display->width();
+        // Determine position
+        auto x = getCenterOffset(value);
+        auto y = 40;
+        auto biggerThanScreen = Display->textWidth(value.c_str()) > Display->width();
 
-    // Draw background if the text fits on the screen
-    if (!biggerThanScreen) {
-        y = 60;
-        Display->fillRoundRect(x - 9, y - 15, Display->textWidth(value.c_str()) + 18, 32, DEFAULT_ROUND_RECT, RECT_COLOR_DARK);
-        Display->drawRoundRect(x - 9, y - 15, Display->textWidth(value.c_str()) + 18, 32, DEFAULT_ROUND_RECT, RECT_COLOR_LIGHT);
+        // Draw background if the text fits on the screen
+        if (!biggerThanScreen) {
+            y = 60;
+            Display->fillRoundRect(x - 9, y - 15, Display->textWidth(value.c_str()) + 18, 32, DEFAULT_ROUND_RECT, RECT_COLOR_DARK);
+            Display->drawRoundRect(x - 9, y - 15, Display->textWidth(value.c_str()) + 18, 32, DEFAULT_ROUND_RECT, RECT_COLOR_LIGHT);
+        }
+
+        Display->setCursor(x, y);
+        Display->setTextColor(TEXT_COLOR);
+        Display->print(value.c_str());
     }
-
-    Display->setCursor(x, y);
-    Display->setTextColor(TEXT_COLOR);
-    Display->print(value.c_str());
 
     // Display "M" button
     Display->setTextSize(1.6);

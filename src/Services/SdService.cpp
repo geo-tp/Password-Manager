@@ -1,4 +1,5 @@
 #include "SdService.h"
+#include <Esp.h>
 
 SdService::SdService() {}
 
@@ -67,7 +68,7 @@ std::vector<std::string> SdService::listElements(const std::string& dirPath, siz
 
     File file = dir.openNextFile();
     size_t i = 0;
-    while (file) {
+    while (file && i < limit) {
         if (file.name()[0] != '.') {  // Exclude hidden files
             if (file.isDirectory()) {
                 foldersList.push_back(file.name());
@@ -75,10 +76,6 @@ std::vector<std::string> SdService::listElements(const std::string& dirPath, siz
                 filesList.push_back(file.name());
             }
             i++;
-        }
-
-        if (i > limit) {
-            break;
         }
 
         file = dir.openNextFile();
@@ -100,6 +97,11 @@ std::vector<uint8_t> SdService::readBinaryFile(const std::string& filePath) {
     File file = SD.open(filePath.c_str(), FILE_READ);
     if (!file || file.isDirectory()) return {};
     const size_t size = file.size();
+    // Reject files that cannot fit even the input buffer before allocating.
+    if (!size || size > ESP.getMaxAllocHeap()) {
+        file.close();
+        return {};
+    }
     content.resize(size);
     const size_t count = size ? file.read(content.data(), size) : 0;
     file.close();
@@ -191,7 +193,7 @@ std::vector<std::string> SdService::getCachedDirectoryElements(const std::string
     }
 
     std::vector<std::string> elements = listElements(path);
-    if (elements.size() > 4) {
+    if (elements.size() > 4 && globalState.getFileCacheLimit() > 0) {
         if (cachedDirectoryElements.size() >= globalState.getFileCacheLimit()) {
             cachedDirectoryElements.erase(cachedDirectoryElements.begin());
         }

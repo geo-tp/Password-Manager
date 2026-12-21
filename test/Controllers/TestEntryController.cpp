@@ -105,7 +105,7 @@ void test_handleEntryUpdate() {
     mockInput.enqueueKey(KEY_OK); // updated username
 
     Field field("User", "john", "U");
-    bool result = controller.handleEntryUpdate(entry, field);
+    bool result = controller.handleEntryUpdate(0, entry, field);
 
     TEST_ASSERT_TRUE(result);
     auto entries = entryService.getAllEntries();

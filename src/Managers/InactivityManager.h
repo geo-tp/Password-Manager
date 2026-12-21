@@ -24,8 +24,9 @@ public:
     }
 
     void reset() {
+        if (globalState.getVaultIsLocked()) return;
         lastInteractionTime = std::chrono::steady_clock::now();
-        globalState.setVaultIsLocked(false);
+
         if (isDimmed || isShutdown) {
             restoreScreen();
         }
@@ -86,7 +87,7 @@ public:
     }
 
     bool getVaultIsLocked() const {
-        return isLocked;
+        return isLocked || globalState.getVaultIsLocked();
     }
 
     void setVaultIsLocked(bool lockState) {

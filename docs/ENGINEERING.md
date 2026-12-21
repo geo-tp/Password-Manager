@@ -1,5 +1,37 @@
 # Engineering log
 
+## 21 December 2026 · 1.1.0 release preparation
+
+The owner reported that 1.1-beta2-r3 worked as expected on the original K132. [GitHub checks for cf283c6](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/actions/runs/50814905977) passed. The only change to firmware source since that test was the welcome-screen version. The app was rebuilt locally. Both PlatformIO environments passed image checks. The offline checker, 23 sanitizer test groups and the encrypted host round trip passed. No device was flashed during release preparation.
+
+See [the release notes](1.1.0.md) for the exact downloadable app and digest. The separate merged image was checked offline only. It is excluded from the GitHub release. See [M5Burner preparation](M5BURNER.md). Physical recovery, the host matrix and independent security review remain open.
+
+## 21 December 2026 · 1.1-beta2-r3 visibility settings
+
+The device-wide Pass mask preference defaults to five seconds. Timed modes start hidden and support manual hiding. Both Off choices require confirmation. Only Off (all) shows master password input. Account password entry and edits are always visible. Printable account passwords up to 128 characters wrap visually without changing the saved text. No vault format or USB startup changes.
+
+Local checks passed for both PlatformIO environments, the offline USB checker, 23 sanitizer test groups and the encrypted host round trip. Host tests cover every supported timer, wraparound, menu cancellation, both Off modes, invalid and failed preference writes, generated text and 0–128 character caret bounds. Two inherited FastLED warnings remain. Physical display fit, saved settings after a device reboot and hosted checks for this revision remain pending.
+
+The local K132 app-only test file is 694,800 bytes. SHA-256 is `f6b80be4a29330f374d8464b28feb18d07a7b9d39fd37bf81851f2c7123a4d5e`.
+
+## 21 December 2026 · 1.1-beta2-r2 privacy and storage checks
+
+The owner confirmed working caret movement on the first beta2 candidate, commit [0616cbf](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/commit/0616cbf). Its [hosted checks passed](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/actions/runs/50804695181). The owner also observed the battery-first USB problem in M5Launcher. Its cause remains unconfirmed. The revised application leaves USB initialization unchanged.
+
+R2 masks password prompts, makes saved-password display temporary, blocks sends while locked, allows cancellation in three settings screens and ignores invalid stored brightness. The loader checks both JSON collections before replacing session data and preserves saved modification times. Incomplete or unsupported records may be rejected. The binary reader checks that the initial allocation can fit. This check does not guarantee sufficient memory for a complete large vault. The existing vault writer and cryptographic format are unchanged.
+
+Local results include 21 sanitizer groups, the offline checker, both PlatformIO targets and image validation. Simulations covered 769 short-write cutoffs, four restart states, failed cleanup and malformed or truncated documents. A separate test used the production vault controller and CryptoService with host Mbed TLS 2.28.10, OS randomness and in-memory storage. It verified two disposable vaults, a rejected incorrect password, duplicate edits, reopening and unsuccessful saves. These are functional checks. See the [security policy](../SECURITY.md) and [physical checks](TESTING.md).
+
+The local K132 application image is 691,920 bytes. SHA-256 is `0d6d1edb208c4ac1926d8b67d6e03d053fee541b577e6b7b31a365e017b98229`. R2 still needs hosted CI, physical SD and host tests, and independent security review.
+
+## 21 December 2026 · 1.1-beta2 editor candidate
+
+Based on 1.1-beta1 at `f519c57`. The editor reads Fn and the unshifted comma and slash positions from the pinned M5Cardputer 1.1.1 keyboard driver. Text and search prompts now share a scrolling caret, with repeat after 400 ms and every 85 ms thereafter. A movement ends the clear-on-first-delete shortcut on suggested passwords. Settings includes a local exercise with no USB output. Filtered edits preserve the original entry index and reject a mismatched row before updating it.
+
+All 17 local host test groups passed with sanitizers, including exhaustive cursor positions through 128 bytes, input ordering, duplicate entry serialization and simulated SD failures. The offline USB checker passed. The default and optional probe environments compiled and passed the local build checks and esptool image validation. The default K132 application image is 688,832 bytes, SHA-256 `1eb044176c5b4ddf4b19ceb62d391608ec5aa3a032d77bb697b499529d5bac88`. This identifies the local test file. A rebuild may have a different hash.
+
+Pending on this candidate are hosted CI, [physical editor and microSD checks](TESTING.md), the [USB test matrix and recovery checks](RELEASE.md) and independent security review. USB startup is unchanged. Battery-first attachment remains unresolved. The public 1.1-beta1 release is unchanged.
+
 ## 21 December 2026 · 1.1-beta1 preparation
 
 The owner tested the optional probe on the K132 and reported `No USB setup` after connecting to a Mac. This does not establish the electrical cause. The standard build remains the [only beta download](1.1-beta1.md). Its welcome screen identifies the beta and credits the original creator. No change to the input, USB transfer or vault code since the previous default build.

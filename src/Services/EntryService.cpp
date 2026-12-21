@@ -13,8 +13,8 @@ bool EntryService::deleteEntryAt(size_t index) {
     return repository.deleteEntryAt(index);
 }
 
-bool EntryService::updateEntry(const Entry& oldEntry, const Entry& newEntry) {
-    return repository.updateEntry(oldEntry, newEntry);
+bool EntryService::updateEntry(size_t row, const Entry& oldEntry, const Entry& newEntry) {
+    return repository.updateEntry(row, oldEntry, newEntry);
 }
 
 Entry EntryService::findEntryById(const std::string& id) {
@@ -53,20 +53,22 @@ std::vector<Entry> EntryService::getEmptyEntries(size_t count) {
     return entries;
 }
 
-bool EntryService::updateField(Entry& entry, const Field& field) {
+bool EntryService::updateField(size_t row, Entry& entry, const Field& field) {
     const std::string& fieldName = field.getLabel();
     const std::string& newValue = field.getValue();
-    Entry originalEntry = entry;
+    Entry updated = entry;
 
      if (fieldName == "User") {
-        entry.setUsername(newValue);
+        updated.setUsername(newValue);
     } else if (fieldName == "Pass") {
-        entry.setPassword(newValue);
+        updated.setPassword(newValue);
     } else if (fieldName == "Note") {
-        entry.setNotes(newValue);
+        updated.setNotes(newValue);
     }  else {
         return false;
     }
 
-    return repository.updateEntry(originalEntry, entry);
+    if (!repository.updateEntry(row, entry, updated)) return false;
+    entry = updated;
+    return true;
 }

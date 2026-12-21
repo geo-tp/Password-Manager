@@ -96,12 +96,12 @@ bool VaultController::handleVaultCreation() {
     std::string pass1 = "";
     std::string pass2 = "";
     do {
-        pass1 = stringPromptSelector.select("Vault Password", "Enter master password", "", false, true);
+        pass1 = stringPromptSelector.secret("Vault Password", "Enter master password");
         if (globalState.getVaultIsLocked()) {
             sdService.close();
             return false;
         }
-        pass2 = stringPromptSelector.select("Repeat Password", "Repeat master password", "", false, true);
+        pass2 = stringPromptSelector.secret("Repeat Password", "Repeat master password");
         if (globalState.getVaultIsLocked()) {
             sdService.close();
             return false;
@@ -146,7 +146,10 @@ bool VaultController::handleVaultSave() {
     }
 
     // Load vault
-    sdService.begin();
+    if (!sdService.begin()) {
+        display.subMessage("SD card not found", 2000);
+        return false;
+    }
     auto vaultData = sdService.readBinaryFile(loadedVaultPath);
     sdService.close();
     if (vaultData.size() <= globalState.getSaltSize() + globalState.getChecksumSize()) {
@@ -155,7 +158,7 @@ bool VaultController::handleVaultSave() {
     }
 
     // Create VaultFile to handle data
-    VaultFile vault(loadedVaultPath, vaultData);
+    VaultFile vault(loadedVaultPath, std::move(vaultData));
 
     // Get Salt from the data of the file
     auto salt = vault.getSalt();
@@ -310,8 +313,8 @@ bool VaultController::loadSdVault() {
 bool VaultController::loadDataFromEncryptedFile(std::string path) {
     auto vaultBinary = sdService.readBinaryFile(path);
     if (vaultBinary.size() <= globalState.getSaltSize() + globalState.getChecksumSize()) return false;
-    VaultFile vaultFile = VaultFile(path, vaultBinary);
-    auto password = stringPromptSelector.select("Open encrypted vault", "Enter master password", "", false, true, false);
+    VaultFile vaultFile(path, std::move(vaultBinary));
+    auto password = stringPromptSelector.secret("Open encrypted vault", "Enter master password");
     if (globalState.getVaultIsLocked()) return false;
     display.subMessage("Loading...", 0);
     auto salt = vaultFile.getSalt();
@@ -331,8 +334,9 @@ bool VaultController::loadDataFromEncryptedFile(std::string path) {
     }
 
     auto vaultName = sdService.getFileName(path);
-    auto entries = jsonTransformer.fromJsonToEntries(decryptedData);
-    auto categories = jsonTransformer.fromJsonToCategories(decryptedData);
+    std::vector<Entry> entries;
+    std::vector<Category> categories;
+    if (!jsonTransformer.parseVault(decryptedData, entries, categories)) return false;
     entryService.setEntries(entries);
     entryService.setContainerName(vaultName);
     categoryService.setCategories(categories);

@@ -13,6 +13,7 @@ public:
     VaultSession(EntryService& entries, CategoryService& categories)
         : entries(entries), categories(categories) {}
 
+    size_t selectedIndex = std::string::npos;
     Entry selectedEntry;
     Field selectedField;
 
@@ -22,6 +23,7 @@ public:
         state.setLoadedVaultPath("");
         state.setLoadedVaultPassword("");
         state.setLastUsedUsername("");
+        selectedIndex = std::string::npos;
         selectedEntry = Entry{};
         selectedField = Field{};
         std::vector<Entry> emptyEntries;

@@ -39,11 +39,11 @@ public:
 
     ActionEnum actionFieldSelected(Field field);
 
-    Entry handleEntrySelection();
+    Entry handleEntrySelection(size_t& row);
     Field handleFieldSelection(Entry& selectedEntry);
 
     bool handleEntryCreation();
-    bool handleEntryUpdate(Entry& entry, Field& field);
+    bool handleEntryUpdate(size_t row, Entry& entry, Field& field);
     bool handleEntryDeletion();
 
 private:

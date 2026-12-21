@@ -40,7 +40,7 @@ void test_update_entry() {
     service.addEntry(entry);
 
     Entry updatedEntry("1", "UpdatedService", "UpdatedUser", "UpdatedPass", 1);
-    bool result = service.updateEntry(entry, updatedEntry);
+    bool result = service.updateEntry(0, entry, updatedEntry);
 
     TEST_ASSERT_TRUE(result);
 
@@ -73,7 +73,7 @@ void test_updateField() {
 
     // Update user
     Field usernameField("User", "UpdatedUser");
-    bool usernameResult = service.updateField(entry, usernameField);
+    bool usernameResult = service.updateField(0, entry, usernameField);
 
     TEST_ASSERT_TRUE(usernameResult);
     Entry updatedEntry = service.findEntryById("1");
@@ -81,7 +81,7 @@ void test_updateField() {
 
     // Update password
     Field passwordField("Pass", "UpdatedPass");
-    bool passwordResult = service.updateField(entry, passwordField);
+    bool passwordResult = service.updateField(0, entry, passwordField);
 
     TEST_ASSERT_TRUE(passwordResult);
     updatedEntry = service.findEntryById("1");
@@ -89,7 +89,7 @@ void test_updateField() {
 
     // Update notes
     Field notesField("Note", "UpdatedNote");
-    bool notesResult = service.updateField(entry, notesField);
+    bool notesResult = service.updateField(0, entry, notesField);
 
     TEST_ASSERT_TRUE(notesResult);
     updatedEntry = service.findEntryById("1");
@@ -97,7 +97,7 @@ void test_updateField() {
 
     // Invalid field
     Field invalidField("invalidField", "SomeValue");
-    bool invalidResult = service.updateField(entry, invalidField);
+    bool invalidResult = service.updateField(0, entry, invalidField);
 
     TEST_ASSERT_FALSE(invalidResult);
 }

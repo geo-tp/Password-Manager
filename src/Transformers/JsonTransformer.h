@@ -11,6 +11,8 @@
 class JsonTransformer {
 public:
     std::string emptyJsonStructure();
+    bool parseVault(const std::string& json, std::vector<Entry>& entries,
+                    std::vector<Category>& categories);
 
     std::string toJson(const std::vector<Entry>& vault);
     std::vector<Entry> fromJsonToEntries(const std::string& jsonContent);

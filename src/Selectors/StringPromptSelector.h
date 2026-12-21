@@ -15,7 +15,14 @@ public:
 
     std::string select(const std::string& title, const std::string& label, const std::string& value = "", bool backButton = true, bool maxInput = false, bool isalnumOnly=false, size_t minLength=3, bool autoDelete=false);
 
+    std::string accountPassword(const std::string& title, const std::string& initial, bool suggested = false);
+    std::string secret(const std::string& title, const std::string& label,
+                       const std::string& initial = "", bool suggested = false);
+
 private:
+    std::string run(const std::string& title, const std::string& label, const std::string& value,
+                    bool backButton, bool maxInput, bool isalnumOnly, size_t minLength,
+                    bool autoDelete, LineEditor::DisplayMode mode);
     IView& display;
     IInput& input;
     GlobalState& globalState = GlobalState::getInstance();

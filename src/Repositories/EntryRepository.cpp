@@ -28,17 +28,16 @@ bool EntryRepository::deleteEntryAt(size_t index) {
     return true;
 }
 
-bool EntryRepository::updateEntry(const Entry& oldEntry, const Entry& newEntry) {
-    for (auto& entry : entries) {
-        if (entry.getServiceName() == oldEntry.getServiceName() &&
-            entry.getUsername() == oldEntry.getUsername() &&
-            entry.getPassword() == oldEntry.getPassword() &&
-            entry.getNotes() == oldEntry.getNotes()) {
-            entry = newEntry;
-            return true;
-        }
-    }
-    return false;
+bool EntryRepository::updateEntry(size_t row, const Entry& oldEntry, const Entry& newEntry) {
+    if (row >= entries.size()) return false;
+    auto& entry = entries[row];
+    if (entry.getId() != oldEntry.getId() ||
+        entry.getServiceName() != oldEntry.getServiceName() ||
+        entry.getUsername() != oldEntry.getUsername() ||
+        entry.getPassword() != oldEntry.getPassword() ||
+        entry.getNotes() != oldEntry.getNotes()) return false;
+    entry = newEntry;
+    return true;
 }
 
 

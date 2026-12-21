@@ -3,6 +3,7 @@
 
 #include <string>
 #include <vector>
+#include <utility>
 #include <States/GlobalState.h>
 
 class VaultFile {
@@ -14,8 +15,8 @@ private:
 
 public:
     // Constructeur
-    VaultFile(const std::string& filePath, const std::vector<uint8_t>& rawData)
-        : path(filePath), data(rawData) {}
+    VaultFile(const std::string& filePath, std::vector<uint8_t> rawData)
+        : path(filePath), data(std::move(rawData)) {}
 
     // Accesseurs
     const std::string& getPath() const { return path; }
@@ -37,7 +38,7 @@ public:
         return {};
     }
 
-    std::vector<uint8_t> getData() const {
+    const std::vector<uint8_t>& getData() const {
         return data;
     }
 

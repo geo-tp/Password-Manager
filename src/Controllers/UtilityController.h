@@ -43,6 +43,7 @@ public:
 
 private:
     bool chooseKeyboardLayout();
+    void choosePasswordMask();
     IView& display;
     IInput& input;
     UsbService& usbService;

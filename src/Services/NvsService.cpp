@@ -10,8 +10,8 @@ NvsService::~NvsService() {
     preferences.end(); // Close namespace
 }
 
-void NvsService::saveString(const std::string& key, const std::string& value) {
-    preferences.putString(key.c_str(), value.c_str());
+bool NvsService::saveString(const std::string& key, const std::string& value) {
+    return preferences.putString(key.c_str(), value.c_str()) == value.size();
 }
 
 std::string NvsService::getString(const std::string& key, const std::string& defaultValue) {

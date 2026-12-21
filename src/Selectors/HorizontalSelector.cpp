@@ -11,6 +11,7 @@ int HorizontalSelector::select(
     const std::vector<std::string>& icons,
     bool handleInactivity) {
 
+    if (options.empty() || GlobalState::getInstance().getVaultIsLocked()) return -1;
     int currentIndex = 0;
     int lastIndex = -1;
     inactivityManager.reset();

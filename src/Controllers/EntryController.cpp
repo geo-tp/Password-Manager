@@ -33,16 +33,17 @@ ActionEnum EntryController::actionFieldSelected(Field field) {
     return action;
 }
 
-Entry EntryController::handleEntrySelection() {
+Entry EntryController::handleEntrySelection(size_t& row) {
     auto entries = entryService.getAllEntries();
     std::reverse(entries.begin(), entries.end()); // last created in first
     auto labels = modelTransformer.toStrings(entries);
     auto selectedIndex = verticalSelector.select(entryService.getVaultName(), labels, true, true);
 
-    if (selectedIndex == -1) {
+    row = std::string::npos;
+    if (selectedIndex < 0 || static_cast<size_t>(selectedIndex) >= entries.size()) {
         return entryService.getEmptyEntry();
     }
-
+    row = entries.size() - 1 - selectedIndex;
     return entries[selectedIndex];
 }
 
@@ -50,13 +51,18 @@ Field EntryController::handleFieldSelection(Entry& selectedEntry) {
     auto fieldValues = modelTransformer.toStrings(selectedEntry);
     std::vector<std::string> fieldLabels = {"User", "Pass", "Note"};
     std::vector<std::string> shortcuts = {"U", "P", "N"};
+    // Pass only the masked preview to the menu. The selected field still
+    // carries the original value for editing and deliberate USB sends.
+    if (globalState.getPasswordMask().hideSaved()) fieldValues[1] = "********";
     auto selectedIndex = verticalSelector.select(selectedEntry.getServiceName(), fieldValues, true, false, fieldLabels, shortcuts, true);
 
     if (selectedIndex == -1) {
         return Field();
     }
 
-    return Field(fieldLabels[selectedIndex], fieldValues[selectedIndex], shortcuts[selectedIndex]);
+    return Field(fieldLabels[selectedIndex],
+                 selectedIndex == 1 ? selectedEntry.getPassword() : fieldValues[selectedIndex],
+                 shortcuts[selectedIndex]);
 }
 
 bool EntryController::handleEntryCreation() {
@@ -88,7 +94,7 @@ bool EntryController::handleEntryCreation() {
     auto username = stringPromptSelector.select("Username or Email", "Enter username", lastUsername, false, true, false, 3, true);
     if (globalState.getVaultIsLocked()) return false;
     display.subMessage("Loading...", 300); // avoid rendering too fast after OK input
-    auto password = stringPromptSelector.select("Account Password", "Enter password", randomPassword, false, true, false, 3, true);
+    auto password = stringPromptSelector.accountPassword("Account Password", randomPassword, true);
     if (globalState.getVaultIsLocked()) return false;
     auto notes = stringPromptSelector.select("Notes (Optional)", "Enter notes (OK to pass)", "", false, true, false, 0);
     if (globalState.getVaultIsLocked()) return false;
@@ -101,15 +107,22 @@ bool EntryController::handleEntryCreation() {
     return true;
 }
 
-bool EntryController::handleEntryUpdate(Entry& entry, Field& field) {
-    auto value = stringPromptSelector.select(field.getLabel(), "Modify the value", field.getValue(), false, true);
+bool EntryController::handleEntryUpdate(size_t row, Entry& entry, Field& field) {
+    auto value = field.getLabel() == "Pass"
+        ? stringPromptSelector.accountPassword(field.getLabel(), field.getValue())
+        : stringPromptSelector.select(field.getLabel(), "Modify the value", field.getValue(), false, true);
     if (globalState.getVaultIsLocked()) return false;
     if (value == field.getValue()) {
         return false;
     }
 
-    field.setValue(value);
-    entryService.updateField(entry, field);
+    Field edited = field;
+    edited.setValue(value);
+    if (!entryService.updateField(row, entry, edited)) {
+        display.subMessage("Entry changed", 1800);
+        return false;
+    }
+    field = edited;
     display.subMessage("Saving...", 0);
     if (field.getLabel() == "User") {
         globalState.setLastUsedUsername(field.getValue());

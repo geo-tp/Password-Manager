@@ -11,7 +11,7 @@ public:
     ~NvsService();
 
     // Read/write string
-    void saveString(const std::string& key, const std::string& value);
+    bool saveString(const std::string& key, const std::string& value);
     std::string getString(const std::string& key, const std::string& defaultValue = "");
 
     // Read/write int
