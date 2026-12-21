@@ -1,5 +1,11 @@
 # Engineering log
 
+## 21 December 2026 · 1.1.0 release preparation
+
+The owner reported that 1.1-beta2-r3 worked as expected on the original K132. [GitHub checks for cf283c6](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/actions/runs/50814905977) passed. The only change to firmware source since that test was the welcome-screen version. The app was rebuilt locally. Both PlatformIO environments passed image checks. The offline checker, 23 sanitizer test groups and the encrypted host round trip passed. No device was flashed during release preparation.
+
+See [the release notes](1.1.0.md) for the exact downloadable app and digest. The separate merged image was checked offline only. It is excluded from the GitHub release. See [M5Burner preparation](M5BURNER.md). Physical recovery, the host matrix and independent security review remain open.
+
 ## 21 December 2026 · 1.1-beta2-r3 visibility settings
 
 The device-wide Pass mask preference defaults to five seconds. Timed modes start hidden and support manual hiding. Both Off choices require confirmation. Only Off (all) shows master password input. Account password entry and edits are always visible. Printable account passwords up to 128 characters wrap visually without changing the saved text. No vault format or USB startup changes.

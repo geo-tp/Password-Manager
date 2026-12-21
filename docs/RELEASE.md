@@ -1,6 +1,6 @@
 # From a source checkout to a public release
 
-The [1.1-beta1 preview](1.1-beta1.md) is a single application image for testing with disposable data. For a preview, publish the exact checked file and identify incomplete checks and known issues. Complete the following checklist before recommending a stable release.
+The [1.1.0 release](1.1.0.md) provides one application image for educational use on the original K132. This checklist tracks the evidence still needed before recommending the app for real credentials. Keep the existing [1.1-beta1 release](1.1-beta1.md) available for rollback.
 
 ## 1. Reproduce the build
 
@@ -28,7 +28,7 @@ Check which files are app images and which include a bootloader, partition map o
 
 ## 3. Run the bench tests
 
-For 1.1-beta2, complete the [editor checks](TESTING.md#check-the-editor) on a physical K132. Record the result of each check, including the duplicate entry after a real microSD save and reopen. Repeat the 14-character USB sample on this build. A simulated pass or an earlier build's score cannot fill a cell below.
+For 1.1.0, complete the [editor checks](TESTING.md#check-the-editor) on a physical K132. Record the result of each check, including the duplicate entry after a real microSD save and reopen. Repeat the 14-character USB sample on this build. A simulated pass or an earlier build's score cannot fill a cell below.
 
 Use disposable data and a spare microSD. Record board revision, commit, host OS and version, cable or adapter, host role, input source, firmware layout and observed result. Never publish passwords or raw vaults. The browser demo checks the result display only. A device test must use the physical Cardputer.
 

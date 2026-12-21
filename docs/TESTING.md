@@ -1,4 +1,4 @@
-# Testing 1.1-beta2-r3 on an original K132
+# Testing 1.1.0 on an original K132
 
 Record the build hash and launcher version. Use a spare microSD card and disposable text. Keep the previous working image and a private backup.
 
